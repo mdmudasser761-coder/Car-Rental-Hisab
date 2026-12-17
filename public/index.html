@@ -2204,7 +2204,7 @@
                 showToast('Google টোকেন পাওয়া যায়নি, আবার চেষ্টা করুন');
               }
             } catch (nativeErr) {
-              showToast('Google লগইন বাতিল বা ব্যর্থ হয়েছে');
+              openModal('Google লগইন এরর', '<pre class="text-xs whitespace-pre-wrap break-all bg-slate-100 p-3 rounded-xl">' + escapeHtml((nativeErr && (nativeErr.message || nativeErr.code)) || JSON.stringify(nativeErr)) + '</pre>');
             }
             return;
           }
