@@ -2182,6 +2182,32 @@
             showToast('প্রিভিউ মোডে নিচের ফর্ম দিয়ে লগইন করুন');
             return;
           }
+          const isNativeAndroid = Boolean(
+            window.Capacitor &&
+            typeof window.Capacitor.isNativePlatform === 'function' &&
+            window.Capacitor.isNativePlatform() &&
+            window.Capacitor.Plugins &&
+            window.Capacitor.Plugins.FirebaseAuthentication
+          );
+          if (isNativeAndroid) {
+            try {
+              const nativeRes = await window.Capacitor.Plugins.FirebaseAuthentication.signInWithGoogle();
+              const idToken = nativeRes && nativeRes.credential ? nativeRes.credential.idToken : null;
+              if (idToken) {
+                const cred = firebase.auth.GoogleAuthProvider.credential(idToken);
+                const res = await fbAuth.signInWithCredential(cred);
+                if (res && res.user) {
+                  attachFirestoreUser(res.user);
+                  showToast('Google ক্লাউড সিঙ্কসহ লগইন সফল ✓');
+                }
+              } else {
+                showToast('Google টোকেন পাওয়া যায়নি, আবার চেষ্টা করুন');
+              }
+            } catch (nativeErr) {
+              showToast('Google লগইন বাতিল বা ব্যর্থ হয়েছে');
+            }
+            return;
+          }
           const provider = new firebase.auth.GoogleAuthProvider();
           try {
             const res = await fbAuth.signInWithPopup(provider);

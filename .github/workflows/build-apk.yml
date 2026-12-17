@@ -1,4 +1,4 @@
-name: Build Android APK (Free Cloud Build)
+name: Build Android APK (Native Google Sign-In)
 
 on:
   workflow_dispatch:
@@ -17,10 +17,22 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - name: Install dependencies and build Android APK
+      - name: Install dependencies & add Capacitor Android
         run: |
           npm install
           npx cap add android
+      - name: Copy google-services.json & fixed debug keystore
+        run: |
+          if [ -f "google-services.json" ]; then
+            cp google-services.json android/app/google-services.json
+          else
+            echo "::error::google-services.json file missing in repository root!"
+            exit 1
+          fi
+          mkdir -p "$HOME/.android"
+          cp carrental-debug.keystore "$HOME/.android/debug.keystore"
+      - name: Sync & build Android APK
+        run: |
           npx cap sync android
           cd android
           chmod +x gradlew

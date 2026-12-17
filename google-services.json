@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "801059515131",
+    "project_id": "car-rental-hisab",
+    "storage_bucket": "car-rental-hisab.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:801059515131:android:f6d3629f981179b6cf9e5e",
+        "android_client_info": {
+          "package_name": "com.carrental.hisab"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "801059515131-3q21sk82qec1rph77stc9urvbq0j84la.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.carrental.hisab",
+            "certificate_hash": "ab6236e9cedcb5cda972023f2e5613e7b252932c"
+          }
+        },
+        {
+          "client_id": "801059515131-dpjjiq8k82hfrbcpfp6rmlvbojveanqj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAPX1gRqjetGmEK6S85fhU_8r07tK7Cr3E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "801059515131-dpjjiq8k82hfrbcpfp6rmlvbojveanqj.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
