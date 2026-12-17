@@ -1,0 +1,21 @@
+=== কার রেন্টাল হিসাব খাতা — ফ্রি Firebase Hosting + Android APK ডিপ্লয় গাইড ===
+
+১. Firebase Hosting-এ ফ্রি লাইভ করতে (যেকোনো পিসিতে):
+   - Node.js ইনস্টল করুন (https://nodejs.org)
+   - এই ZIP ফাইলটি আনজিপ (Extract) করে ফোল্ডারের ভেতরে Command Prompt / Terminal খুলুন।
+   - নিচের কমান্ডগুলো একে একে চালান:
+     npm install -g firebase-tools
+     firebase login
+     firebase deploy --only hosting
+   - ব্যাস! আপনার অ্যাপ লাইভ হয়ে যাবে এই ঠিকানায়: https://car-rental-hisab.web.app
+   - মোবাইলের Chrome-এ এই লিংক খুলে "Install App" করলেই আসল অ্যাপের মতো ইনস্টল হবে।
+
+২. ফ্রি Android APK ফাইল তৈরি করতে (Google Drive-এ শেয়ার করার জন্য):
+   - পিসিতে Android Studio ইনস্টল করুন।
+   - একই ফোল্ডারে টার্মিনালে চালান:
+     npm install
+     npx cap add android
+     npx cap open android
+   - Android Studio খুলে গেলে ওপরের মেনু থেকে:
+     Build -> Build Bundle(s) / APK(s) -> Build APK(s)
+   - তৈরি হওয়া app-debug.apk (বা Signed Release APK) Google Drive-এ আপলোড করে লিংক শেয়ার করুন!

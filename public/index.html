@@ -1,0 +1,2244 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>কার রেন্টাল হিসাব খাতা — Android App</title>
+  <meta name="theme-color" content="#047857" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans Bengali', 'Inter', sans-serif;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: normal;
+      background-color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+    table, td, th {
+      font-variant-numeric: tabular-nums;
+      letter-spacing: normal;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.2s ease-out; }
+    @media print {
+      body { background: #ffffff !important; }
+      #app-shell { display: none !important; }
+      #modal-overlay, #toast-box, #login-view { display: none !important; }
+      #print-report-area { display: block !important; padding: 16px; color: #0f172a; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800 flex justify-center">
+
+  <!-- Mobile-First Android App Shell -->
+  <div id="app-shell" class="w-full max-w-md md:max-w-3xl lg:max-w-5xl min-h-screen bg-slate-50 shadow-xl flex flex-col relative pb-20 md:pb-24">
+
+    <!-- LOGIN VIEW (Gmail Auth) -->
+    <div id="login-view" class="hidden fixed inset-0 z-50 bg-gradient-to-br from-emerald-700 via-teal-700 to-slate-900 flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 sm:p-8 animate-fade-in">
+        <div class="flex flex-col items-center text-center mb-6">
+          <div class="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-4 shadow-inner">
+            <i data-lucide="car" class="w-9 h-9"></i>
+          </div>
+          <h1 class="text-2xl font-bold text-slate-900">কার রেন্টাল হিসাব খাতা</h1>
+          <p class="text-sm text-slate-500 mt-1">অগ্রিম বুকিং ও ট্রিপ হিসাবের আজীবন নিরাপদ সফটওয়্যার</p>
+        </div>
+
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 mb-5 flex items-start gap-3">
+          <i data-lucide="shield-check" class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"></i>
+          <div class="text-xs text-emerald-900 leading-relaxed">
+            একবার <strong>Gmail অ্যাকাউন্ট</strong> দিয়ে লগইন করলে আপনি নিজে থেকে লগআউট না করা পর্যন্ত লগইন থাকবেন। সফটওয়্যার থেকে বের হয়ে গেলেও লগআউট হবে না এবং কোনো হিসাব ডিলিট হবে না।
+          </div>
+        </div>
+
+        <button id="btn-firebase-google-login" type="button"
+          class="w-full py-3.5 px-4 bg-white border-2 border-emerald-500 hover:bg-emerald-50 text-slate-900 font-bold rounded-xl shadow-sm flex items-center justify-center gap-3 transition mb-4">
+          <svg class="w-5 h-5" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+          </svg>
+          <span>Google দিয়ে এক ক্লিকে লগইন</span>
+        </button>
+
+        <div class="relative flex py-2 items-center mb-3">
+          <div class="flex-grow border-t border-slate-200"></div>
+          <span class="flex-shrink mx-3 text-[11px] text-slate-400">অথবা ইমেইল দিয়ে প্রবেশ</span>
+          <div class="flex-grow border-t border-slate-200"></div>
+        </div>
+
+        <form id="gmail-login-form" class="space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">আপনার Gmail ঠিকানা</label>
+            <div class="relative">
+              <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+              <input id="login-email-input" type="email" required placeholder="example@gmail.com"
+                class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">ব্যবসা / মালিকের নাম</label>
+            <input id="login-name-input" type="text" placeholder="যেমন: রহিম রেন্ট-এ-কার"
+              class="w-full px-4 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm" />
+          </div>
+          <button type="submit"
+            class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-sm flex items-center justify-center gap-2 transition text-sm">
+            <span>প্রবেশ করুন</span>
+          </button>
+        </form>
+
+        <div id="saved-accounts-box" class="mt-5 pt-4 border-t border-slate-100 hidden">
+          <p class="text-xs font-medium text-slate-500 mb-2">আগের সংরক্ষিত অ্যাকাউন্ট:</p>
+          <div id="saved-accounts-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOP ANDROID APP BAR -->
+    <header class="sticky top-0 z-30 bg-emerald-700 text-white px-4 py-3 shadow-md flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+          <i data-lucide="car" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 id="header-biz-name" class="text-base font-bold leading-tight truncate">কার রেন্টাল হিসাব খাতা</h1>
+          <div class="flex items-center gap-1.5 text-[11px] text-emerald-100 flex-wrap">
+            <span id="header-sync-dot" class="inline-block w-2 h-2 rounded-full bg-green-300 shrink-0"></span>
+            <span id="header-email" class="truncate max-w-[140px] sm:max-w-none">অ্যাকাউন্ট</span>
+            <span id="header-sync-badge" class="px-1.5 py-0.5 rounded-md bg-white/15 text-[10px] font-medium shrink-0">অটো-সিঙ্ক ✓</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-backup-modal" title="ব্যাকআপ ও অ্যাকাউন্ট"
+          class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="cloud" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">ব্যাকআপ</span>
+        </button>
+        <button id="btn-logout" title="অ্যাকাউন্ট পরিবর্তন / লগআউট"
+          class="p-2 rounded-xl bg-white/15 hover:bg-white/25 transition">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <main id="main-content" class="flex-1 p-3.5 sm:p-5 space-y-4 overflow-x-hidden">
+      <!-- Views rendered dynamically by JS -->
+    </main>
+
+    <!-- BOTTOM NAVIGATION BAR (Android Material Style) -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md md:max-w-3xl lg:max-w-5xl bg-white border-t border-slate-200 z-30 flex justify-around items-center py-1.5 px-1 shadow-lg">
+      <button data-tab="dashboard" class="nav-btn flex flex-col items-center gap-0.5 py-1 px-2 rounded-xl text-emerald-700 font-semibold">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+        <span class="text-[11px]">ড্যাশবোর্ড</span>
+      </button>
+      <button data-tab="bookings" class="nav-btn flex flex-col items-center gap-0.5 py-1 px-2 rounded-xl text-slate-500">
+        <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+        <span class="text-[11px]">অগ্রিম বুকিং</span>
+      </button>
+      <button data-tab="trips" class="nav-btn flex flex-col items-center gap-0.5 py-1 px-2 rounded-xl text-slate-500">
+        <i data-lucide="route" class="w-5 h-5"></i>
+        <span class="text-[11px]">ট্রিপ হিসাব</span>
+      </button>
+      <button data-tab="fleet" class="nav-btn flex flex-col items-center gap-0.5 py-1 px-2 rounded-xl text-slate-500">
+        <i data-lucide="wrench" class="w-5 h-5"></i>
+        <span class="text-[11px]">গাড়ি ও খরচ</span>
+      </button>
+      <button data-tab="reports" class="nav-btn flex flex-col items-center gap-0.5 py-1 px-2 rounded-xl text-slate-500">
+        <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+        <span class="text-[11px]">রিপোর্ট</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- PRINT / PDF REPORT AREA (Hidden on screen, visible when printing/saving PDF) -->
+  <div id="print-report-area" class="hidden"></div>
+
+  <!-- UNIVERSAL MODAL -->
+  <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="modal-card" class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] flex flex-col animate-fade-in">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="modal-title" class="text-lg font-bold text-slate-900">শিরোনাম</h3>
+        <button id="modal-close-btn" class="p-1.5 rounded-full hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-5 pb-10 overflow-y-auto space-y-4 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-box" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-full shadow-lg text-xs font-medium flex items-center gap-2 animate-fade-in">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">সফলভাবে সংরক্ষিত হয়েছে</span>
+  </div>
+
+  <script>
+    // =========================================================
+    // CONSTANTS & DROPDOWN LISTS (From Excel 'তালিকা' sheets)
+    // =========================================================
+    const MONTHS_BN = [
+      'সব মাস', 'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+      'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'
+    ];
+    const WEEKDAYS_BN = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহস্পতি', 'শুক্র', 'শনি'];
+    const YEAR_OPTIONS = [2024, 2025, 2026, 2027, 2028, 2029, 2030];
+    const CAR_STATUSES = ['খালি', 'ভাড়ায় আছে', 'মেরামতে'];
+    const BOOKING_STATUSES = ['নিশ্চিত', 'সম্পন্ন', 'বাতিল'];
+    const CAR_EXPENSE_TYPES = [
+      'টায়ার পরিবর্তন', 'মবিল / ইঞ্জিন অয়েল', 'ব্যাটারি', 'ব্রেক ও সাসপেনশন',
+      'এসি মেরামত', 'ইঞ্জিন / গিয়ারবক্স মেরামত', 'বডি, রং ও কাচ', 'যন্ত্রাংশ কেনা',
+      'গাড়ি ধোয়া ও পরিষ্কার', 'ইনসুরেন্স', 'ফিটনেস / ট্যাক্স টোকেন', 'অন্যান্য মেরামত'
+    ];
+    const OTHER_EXPENSE_TYPES = [
+      'অফিস ভাড়া', 'স্টাফ বেতন', 'ঋণের কিস্তি', 'বিদ্যুৎ / ইন্টারনেট',
+      'মোবাইল বিল', 'বিজ্ঞাপন', 'জরিমানা / মামলা', 'বিবিধ'
+    ];
+
+    // =========================================================
+    // SAMPLE INITIAL DATA (Separate Advance Booking & Trip DBs)
+    // =========================================================
+    function getDefaultData() {
+      return {
+        cars: [],
+        trips: [],
+        carExpenses: [],
+        otherExpenses: [],
+        bookings: []
+      };
+    }
+
+    // =========================================================
+    // STATE & PERSISTENCE (Per-Gmail-Account localStorage)
+    // =========================================================
+    const STORAGE_KEY_ACCOUNTS = 'car_rental_accounts_v2';
+    const STORAGE_KEY_ACTIVE = 'car_rental_active_email_v2';
+
+    let state = {
+      user: null,
+      data: getDefaultData(),
+      activeTab: 'dashboard',
+      fleetSubTab: 'cars',
+      reportSubTab: 'daily',
+      filterYear: new Date().getFullYear(),
+      filterMonth: new Date().getMonth() + 1,
+      reportMonth: new Date().getMonth() + 1,
+      bookingFilter: 'সব',
+      tripSearch: '',
+      tripDueOnly: false,
+      dashboardChart: null
+    };
+
+    function safeGetStorage(key, fallback = null) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function safeSetStorage(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) {
+        // Ignore storage quota / sandbox restrictions
+      }
+    }
+
+    function loadAccountsMap() {
+      return safeGetStorage(STORAGE_KEY_ACCOUNTS, {});
+    }
+
+    // =========================================================
+    // FIREBASE CLOUD AUTH & FIRESTORE AUTO-SYNC
+    // =========================================================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBVS2rOIB4NPPURB9v1pR3YBdbxKP-T598",
+      authDomain: "car-rental-hisab.firebaseapp.com",
+      projectId: "car-rental-hisab",
+      storageBucket: "car-rental-hisab.firebasestorage.app",
+      messagingSenderId: "801059515131",
+      appId: "1:801059515131:web:35d6f97112f8df0ecf9e5e",
+      measurementId: "G-0HME9WLDC8"
+    };
+
+    let fbAuth = null;
+    let fbDb = null;
+    let fbUnsubscribe = null;
+    let fbUid = null;
+
+    try {
+      if (typeof firebase !== 'undefined') {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+        fbDb.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+      }
+    } catch (e) {
+      // Preview sandbox fallback
+    }
+
+    let syncState = {
+      online: typeof navigator !== 'undefined' ? navigator.onLine : true,
+      pendingSync: false,
+      lastSyncedAt: null,
+      cloudConnected: false
+    };
+
+    function runAutoSync(silent = true) {
+      if (!state.user || !state.user.email) return;
+      if (!syncState.online) {
+        syncState.pendingSync = true;
+        updateHeader();
+        return;
+      }
+      syncState.pendingSync = false;
+      syncState.lastSyncedAt = new Date().toISOString();
+      const accounts = loadAccountsMap();
+      accounts[state.user.email] = {
+        name: state.user.name,
+        email: state.user.email,
+        lastSynced: syncState.lastSyncedAt,
+        data: state.data
+      };
+      safeSetStorage(STORAGE_KEY_ACCOUNTS, accounts);
+      safeSetStorage(STORAGE_KEY_ACTIVE, state.user.email);
+
+      if (fbDb && fbUid) {
+        fbDb.collection('users').doc(fbUid).set({
+          name: state.user.name,
+          email: state.user.email,
+          updatedAt: syncState.lastSyncedAt,
+          data: state.data
+        }, { merge: true }).then(() => {
+          syncState.cloudConnected = true;
+          updateHeader();
+        }).catch(() => {});
+      }
+
+      updateHeader();
+      if (!silent) showToast('ইন্টারনেট সংযোগে সব তথ্য ক্লাউডে অটো-সিঙ্ক হয়েছে ✓');
+    }
+
+    function saveCurrentUserData() {
+      if (!state.user || !state.user.email) return;
+      const accounts = loadAccountsMap();
+      accounts[state.user.email] = {
+        name: state.user.name,
+        email: state.user.email,
+        lastSynced: syncState.lastSyncedAt || new Date().toISOString(),
+        data: state.data
+      };
+      safeSetStorage(STORAGE_KEY_ACCOUNTS, accounts);
+      safeSetStorage(STORAGE_KEY_ACTIVE, state.user.email);
+      runAutoSync(true);
+    }
+
+    function loginWithGmail(email, name) {
+      const cleanEmail = email.trim().toLowerCase();
+      const accounts = loadAccountsMap();
+      if (accounts[cleanEmail]) {
+        state.user = {
+          email: cleanEmail,
+          name: name.trim() || accounts[cleanEmail].name || 'কার রেন্টাল হিসাব খাতা'
+        };
+        state.data = accounts[cleanEmail].data || getDefaultData();
+      } else {
+        state.user = {
+          email: cleanEmail,
+          name: name.trim() || 'কার রেন্টাল হিসাব খাতা'
+        };
+        state.data = getDefaultData();
+      }
+      saveCurrentUserData();
+      document.getElementById('login-view').classList.add('hidden');
+      updateHeader();
+      render();
+      showToast(`${cleanEmail} দিয়ে লগইন ও সিঙ্ক সম্পন্ন`);
+    }
+
+    function logoutUser() {
+      openModal('লগআউট নিশ্চিত করুন', `
+        <div class="space-y-4">
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-amber-900 text-sm">
+            আপনি কি নিশ্চিতভাবে <strong>${escapeHtml(state.user.email)}</strong> থেকে লগআউট করতে চান? আপনার সব হিসাব নিরাপদে সংরক্ষিত থাকবে এবং পরে আবার লগইন করতে পারবেন।
+          </div>
+          <div class="flex gap-2.5">
+            <button id="btn-cancel-logout" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">না, লগইন থাকব</button>
+            <button id="btn-confirm-logout" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold">হ্যাঁ, লগআউট</button>
+          </div>
+        </div>
+      `);
+      document.getElementById('btn-cancel-logout').addEventListener('click', closeModal);
+      document.getElementById('btn-confirm-logout').addEventListener('click', () => {
+        saveCurrentUserData();
+        if (fbUnsubscribe) { fbUnsubscribe(); fbUnsubscribe = null; }
+        fbUid = null;
+        syncState.cloudConnected = false;
+        if (fbAuth) { fbAuth.signOut().catch(() => {}); }
+        state.user = null;
+        safeSetStorage(STORAGE_KEY_ACTIVE, null);
+        closeModal();
+        showLoginView();
+      });
+    }
+
+    function showLoginView() {
+      const loginView = document.getElementById('login-view');
+      loginView.classList.remove('hidden');
+      const accounts = loadAccountsMap();
+      const listEl = document.getElementById('saved-accounts-list');
+      const boxEl = document.getElementById('saved-accounts-box');
+      const emails = Object.keys(accounts);
+      if (emails.length > 0) {
+        boxEl.classList.remove('hidden');
+        listEl.innerHTML = emails.map(em => `
+          <button type="button" data-quick-email="${escapeHtml(em)}"
+            class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 text-left transition">
+            <div class="min-w-0">
+              <div class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(accounts[em].name || em)}</div>
+              <div class="text-xs text-slate-500 truncate">${escapeHtml(em)}</div>
+            </div>
+            <span class="text-xs font-medium text-emerald-700 shrink-0 ml-2">প্রবেশ করুন →</span>
+          </button>
+        `).join('');
+        listEl.querySelectorAll('[data-quick-email]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const em = btn.getAttribute('data-quick-email');
+            loginWithGmail(em, accounts[em].name || '');
+          });
+        });
+      } else {
+        boxEl.classList.add('hidden');
+      }
+      lucide.createIcons();
+    }
+
+    // =========================================================
+    // HELPERS
+    // =========================================================
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+    function toBnDigits(val) {
+      return String(val ?? '').replace(/[0-9]/g, d => BN_DIGITS[Number(d)]);
+    }
+
+    function formatTaka(num) {
+      const n = Number(num) || 0;
+      return '৳' + toBnDigits(n.toLocaleString('en-IN'));
+    }
+
+    function formatDateBn(isoDate) {
+      if (!isoDate) return '-';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return toBnDigits(isoDate);
+      return toBnDigits(`${parts[2]}/${parts[1]}/${parts[0]}`);
+    }
+
+    function daysDiffFromToday(isoDate) {
+      if (!isoDate) return null;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const target = new Date(isoDate + 'T00:00:00');
+      if (isNaN(target.getTime())) return null;
+      return Math.round((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function isInPeriod(isoDate, year, month) {
+      if (!isoDate) return false;
+      const d = new Date(isoDate + 'T00:00:00');
+      if (isNaN(d.getTime())) return false;
+      if (d.getFullYear() !== Number(year)) return false;
+      if (Number(month) === 0) return true;
+      return (d.getMonth() + 1) === Number(month);
+    }
+
+    function tripTotalCost(t) {
+      return (Number(t.driverCost) || 0) + (Number(t.gasCost) || 0) + (Number(t.tollCost) || 0) + (Number(t.otherCost) || 0);
+    }
+
+    function tripNetIncome(t) {
+      return (Number(t.fare) || 0) - tripTotalCost(t);
+    }
+
+    function tripDue(t) {
+      const fare = Number(t.fare) || 0;
+      const paid = (t.paidAmount === '' || t.paidAmount === null || t.paidAmount === undefined) ? fare : Number(t.paidAmount);
+      return Math.max(0, fare - paid);
+    }
+
+    function copyTextToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('রসিদ কপি করা হয়েছে — WhatsApp/SMS-এ পেস্ট করুন')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('রসিদ কপি করা হয়েছে');
+      } catch (e) {
+        showToast('কপি করা যায়নি');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-msg').textContent = msg;
+      box.classList.remove('hidden');
+      lucide.createIcons();
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 2600);
+    }
+
+    function openModal(title, htmlContent) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = htmlContent;
+      document.getElementById('modal-overlay').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.add('hidden');
+    }
+
+    function confirmDeleteModal(itemLabel, onConfirm) {
+      openModal('নিশ্চিত করুন', `
+        <div class="space-y-4">
+          <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-rose-900 text-sm">
+            আপনি কি নিশ্চিতভাবে <strong>${escapeHtml(itemLabel)}</strong> মুছে ফেলতে চান? এটি আর ফিরিয়ে আনা যাবে না।
+          </div>
+          <div class="flex gap-2.5">
+            <button id="btn-cancel-del" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">না, থাক</button>
+            <button id="btn-confirm-del" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold">হ্যাঁ, মুছে ফেলুন</button>
+          </div>
+        </div>
+      `);
+      document.getElementById('btn-cancel-del').addEventListener('click', closeModal);
+      document.getElementById('btn-confirm-del').addEventListener('click', () => {
+        onConfirm();
+        saveCurrentUserData();
+        closeModal();
+        render();
+        showToast('সফলভাবে মুছে ফেলা হয়েছে');
+      });
+    }
+
+    function updateHeader() {
+      if (!state.user) return;
+      document.getElementById('header-biz-name').textContent = state.user.name;
+      document.getElementById('header-email').textContent = state.user.email;
+      const dot = document.getElementById('header-sync-dot');
+      const badge = document.getElementById('header-sync-badge');
+      if (!syncState.online) {
+        if (dot) dot.className = 'inline-block w-2 h-2 rounded-full bg-amber-300 shrink-0';
+        if (badge) badge.textContent = 'অফলাইন (অটো-সেভ)';
+      } else {
+        if (dot) dot.className = 'inline-block w-2 h-2 rounded-full bg-green-300 shrink-0';
+        if (badge) badge.textContent = 'অটো-সিঙ্ক ✓';
+      }
+    }
+
+    // =========================================================
+    // RENDER ROUTER
+    // =========================================================
+    function render() {
+      if (!state.user) return;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.getAttribute('data-tab') === state.activeTab;
+        btn.className = `nav-btn flex flex-col items-center gap-0.5 py-1 px-2 rounded-xl transition ${
+          isActive ? 'text-emerald-700 font-bold bg-emerald-50' : 'text-slate-500 hover:text-slate-800'
+        }`;
+      });
+
+      const main = document.getElementById('main-content');
+      if (state.activeTab === 'dashboard') {
+        renderDashboard(main);
+      } else if (state.activeTab === 'bookings') {
+        renderBookings(main);
+      } else if (state.activeTab === 'trips') {
+        renderTrips(main);
+      } else if (state.activeTab === 'fleet') {
+        renderFleet(main);
+      } else if (state.activeTab === 'reports') {
+        renderReports(main);
+      }
+      lucide.createIcons();
+    }
+
+    // =========================================================
+    // 1. DASHBOARD VIEW
+    // =========================================================
+    function renderDashboard(container) {
+      const y = state.filterYear;
+      const m = state.filterMonth;
+
+      const filteredTrips = state.data.trips.filter(t => isInPeriod(t.date, y, m));
+      const filteredCarExp = state.data.carExpenses.filter(e => isInPeriod(e.date, y, m));
+      const filteredOtherExp = state.data.otherExpenses.filter(e => isInPeriod(e.date, y, m));
+
+      const totalFare = filteredTrips.reduce((s, t) => s + (Number(t.fare) || 0), 0);
+      const totalTripCost = filteredTrips.reduce((s, t) => s + tripTotalCost(t), 0);
+      const totalTripNet = totalFare - totalTripCost;
+      const totalCarExp = filteredCarExp.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const totalOtherExp = filteredOtherExp.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const totalProfit = totalTripNet - totalCarExp - totalOtherExp;
+      const totalDue = filteredTrips.reduce((s, t) => s + tripDue(t), 0);
+
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const todayNet = state.data.trips.filter(t => t.date === todayIso).reduce((s, t) => s + tripNetIncome(t), 0)
+        - state.data.carExpenses.filter(e => e.date === todayIso).reduce((s, e) => s + (Number(e.amount) || 0), 0)
+        - state.data.otherExpenses.filter(e => e.date === todayIso).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+      const alerts = [];
+      const todayBookings = state.data.bookings.filter(b => b.status === 'নিশ্চিত' && b.date === todayIso).length;
+      if (todayBookings > 0) alerts.push({ type: 'amber', text: `আজকে ${todayBookings}টি নিশ্চিত অগ্রিম বুকিং রয়েছে।` });
+
+      state.data.cars.forEach(c => {
+        [['ইনসুরেন্স', c.insuranceExpiry], ['ফিটনেস', c.fitnessExpiry], ['ট্যাক্স টোকেন', c.taxTokenExpiry]].forEach(([label, dt]) => {
+          const diff = daysDiffFromToday(dt);
+          if (diff !== null && diff <= 30) {
+            alerts.push({
+              type: 'red',
+              text: `${c.number}-এর ${label} ${diff < 0 ? 'মেয়াদ শেষ হয়ে গেছে' : `${diff} দিনের মধ্যে শেষ হবে`} (${formatDateBn(dt)})`
+            });
+          }
+        });
+      });
+
+      state.data.carExpenses.forEach(e => {
+        const diff = daysDiffFromToday(e.nextServiceDate);
+        if (diff !== null && diff <= 7) {
+          alerts.push({
+            type: 'red',
+            text: `${e.carNumber}-এর পরবর্তী সার্ভিসিং ${diff < 0 ? 'পার হয়ে গেছে' : `${diff} দিনের মধ্যে`} (${formatDateBn(e.nextServiceDate)})`
+          });
+        }
+      });
+
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl p-3.5 shadow-xs border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+            <i data-lucide="calendar" class="w-4 h-4 text-emerald-600"></i>
+            <span>সময়কাল:</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="dash-year" class="px-3 py-1.5 rounded-xl border border-slate-300 text-sm bg-slate-50 font-medium">
+              ${YEAR_OPTIONS.map(yr => `<option value="${yr}" ${yr === y ? 'selected' : ''}>${yr}</option>`).join('')}
+            </select>
+            <select id="dash-month" class="px-3 py-1.5 rounded-xl border border-slate-300 text-sm bg-slate-50 font-medium">
+              ${MONTHS_BN.map((mn, idx) => `<option value="${idx}" ${idx === m ? 'selected' : ''}>${mn}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+
+        ${state.data.cars.length === 0 ? `
+          <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-bold text-indigo-950">স্বাগতম! আপনার হিসাব খাতা এখন একদম নতুন</div>
+              <div class="text-xs text-indigo-800 mt-0.5">শুরু করতে প্রথমে আপনার ব্যবসার গাড়িগুলো যোগ করুন, অথবা সরাসরি বুকিং/ট্রিপ লিখুন।</div>
+            </div>
+            <button id="qa-first-car" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shrink-0">+ প্রথম গাড়ি যোগ করুন</button>
+          </div>
+        ` : ''}
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <button id="qa-add-booking" class="bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl p-3 shadow-xs flex flex-col items-center gap-1.5 text-xs font-semibold transition">
+            <i data-lucide="calendar-plus" class="w-5 h-5"></i>
+            <span>অগ্রিম বুকিং</span>
+          </button>
+          <button id="qa-add-trip" class="bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl p-3 shadow-xs flex flex-col items-center gap-1.5 text-xs font-semibold transition">
+            <i data-lucide="plus-circle" class="w-5 h-5"></i>
+            <span>ট্রিপ হিসাব</span>
+          </button>
+          <button id="qa-add-expense" class="bg-amber-600 hover:bg-amber-700 text-white rounded-2xl p-3 shadow-xs flex flex-col items-center gap-1.5 text-xs font-semibold transition">
+            <i data-lucide="receipt" class="w-5 h-5"></i>
+            <span>গাড়ির খরচ</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs">
+            <div class="text-xs text-slate-500">মোট ভাড়া (${filteredTrips.length} ট্রিপ)</div>
+            <div class="text-xl font-bold text-slate-900 mt-1">${formatTaka(totalFare)}</div>
+          </div>
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs">
+            <div class="text-xs text-slate-500">ট্রিপের নিট আয়</div>
+            <div class="text-xl font-bold text-emerald-700 mt-1">${formatTaka(totalTripNet)}</div>
+          </div>
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs">
+            <div class="text-xs text-slate-500">গাড়ি + অন্যান্য খরচ</div>
+            <div class="text-xl font-bold text-amber-700 mt-1">${formatTaka(totalCarExp + totalOtherExp)}</div>
+          </div>
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs">
+            <div class="text-xs text-slate-500">মোট নিট লাভ</div>
+            <div class="text-xl font-bold ${totalProfit >= 0 ? 'text-emerald-700' : 'text-red-600'} mt-1">${formatTaka(totalProfit)}</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 flex items-center justify-between">
+            <div>
+              <div class="text-xs text-emerald-800">আজকের নিট আয়</div>
+              <div class="text-lg font-bold text-emerald-900">${formatTaka(todayNet)}</div>
+            </div>
+            <i data-lucide="trending-up" class="w-6 h-6 text-emerald-600"></i>
+          </div>
+          <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3.5 flex items-center justify-between">
+            <div>
+              <div class="text-xs text-rose-800">ট্রিপের বাকি টাকা</div>
+              <div class="text-lg font-bold text-rose-700">${formatTaka(totalDue)}</div>
+            </div>
+            <i data-lucide="alert-circle" class="w-6 h-6 text-rose-600"></i>
+          </div>
+        </div>
+
+        ${alerts.length > 0 ? `
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-2">
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <i data-lucide="bell-ring" class="w-4 h-4 text-rose-600"></i>
+              <span>গুরুত্বপূর্ণ সতর্কবার্তা (${alerts.length})</span>
+            </h2>
+            <div class="space-y-1.5">
+              ${alerts.map(a => `
+                <div class="text-xs px-3 py-2 rounded-xl ${a.type === 'red' ? 'bg-rose-50 text-rose-800 border border-rose-200' : 'bg-amber-50 text-amber-900 border border-amber-200'}">
+                  • ${escapeHtml(a.text)}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+          <h2 class="text-sm font-bold text-slate-800 mb-3">${y} সালের মাসিক আয় বনাম খরচ</h2>
+          <div class="relative h-64">
+            <canvas id="dash-chart-canvas"></canvas>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('dash-year').addEventListener('change', e => {
+        state.filterYear = Number(e.target.value);
+        render();
+      });
+      document.getElementById('dash-month').addEventListener('change', e => {
+        state.filterMonth = Number(e.target.value);
+        render();
+      });
+      const firstCarBtn = document.getElementById('qa-first-car');
+      if (firstCarBtn) firstCarBtn.addEventListener('click', () => openCarModal());
+      document.getElementById('qa-add-trip').addEventListener('click', () => openTripModal());
+      document.getElementById('qa-add-booking').addEventListener('click', () => openBookingModal());
+      document.getElementById('qa-add-expense').addEventListener('click', () => openCarExpenseModal());
+
+      if (state.dashboardChart) state.dashboardChart.destroy();
+      const monthlyFare = [];
+      const monthlyExp = [];
+      for (let mo = 1; mo <= 12; mo++) {
+        const mTrips = state.data.trips.filter(t => isInPeriod(t.date, y, mo));
+        const mCarE = state.data.carExpenses.filter(e => isInPeriod(e.date, y, mo));
+        const mOtherE = state.data.otherExpenses.filter(e => isInPeriod(e.date, y, mo));
+        monthlyFare.push(mTrips.reduce((s, t) => s + (Number(t.fare) || 0), 0));
+        monthlyExp.push(
+          mTrips.reduce((s, t) => s + tripTotalCost(t), 0) +
+          mCarE.reduce((s, e) => s + (Number(e.amount) || 0), 0) +
+          mOtherE.reduce((s, e) => s + (Number(e.amount) || 0), 0)
+        );
+      }
+      const ctx = document.getElementById('dash-chart-canvas').getContext('2d');
+      state.dashboardChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: MONTHS_BN.slice(1),
+          datasets: [
+            { label: 'মোট ভাড়া (৳)', data: monthlyFare, backgroundColor: '#059669', borderRadius: 6 },
+            { label: 'মোট খরচ (৳)', data: monthlyExp, backgroundColor: '#f59e0b', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } },
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+    }
+
+    // =========================================================
+    // 2. ADVANCE BOOKING VIEW (Separate Booking System)
+    // =========================================================
+    function renderBookings(container) {
+      const activeBookings = state.data.bookings.filter(b => b.status === 'নিশ্চিত');
+      const todayCount = activeBookings.filter(b => daysDiffFromToday(b.date) === 0).length;
+      const next7Count = activeBookings.filter(b => {
+        const d = daysDiffFromToday(b.date);
+        return d !== null && d >= 0 && d <= 7;
+      }).length;
+      const upcomingFare = activeBookings.reduce((s, b) => s + (Number(b.fare) || 0), 0);
+      const upcomingAdvance = activeBookings.reduce((s, b) => s + (Number(b.advance) || 0), 0);
+
+      const doubleMap = {};
+      state.data.bookings.forEach(b => {
+        if (b.status !== 'বাতিল' && b.carNumber && b.date) {
+          const key = `${b.carNumber}__${b.date}`;
+          doubleMap[key] = (doubleMap[key] || 0) + 1;
+        }
+      });
+
+      const list = state.data.bookings
+        .filter(b => state.bookingFilter === 'সব' || b.status === state.bookingFilter)
+        .slice()
+        .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">অগ্রিম বুকিং সিস্টেম</h2>
+            <p class="text-[11px] text-slate-500">আলাদা বুকিং ডেটাবেজ — শুধু রুট, যাত্রী, রেট ও অগ্রিম</p>
+          </div>
+          <button id="btn-new-booking" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs">
+            <i data-lucide="plus" class="w-4 h-4"></i> নতুন বুকিং
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3">
+            <div class="text-[11px] text-amber-800">আজকের বুকিং</div>
+            <div class="text-lg font-bold text-amber-900">${todayCount}টি</div>
+          </div>
+          <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3">
+            <div class="text-[11px] text-indigo-800">আগামী ৭ দিনে</div>
+            <div class="text-lg font-bold text-indigo-900">${next7Count}টি</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-3">
+            <div class="text-[11px] text-slate-500">আসন্ন ভাড়ার রেট</div>
+            <div class="text-lg font-bold text-slate-900">${formatTaka(upcomingFare)}</div>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
+            <div class="text-[11px] text-emerald-800">মোট অগ্রিম জমা</div>
+            <div class="text-lg font-bold text-emerald-700">${formatTaka(upcomingAdvance)}</div>
+          </div>
+        </div>
+
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+          ${['সব', ...BOOKING_STATUSES].map(st => `
+            <button data-bk-filter="${st}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition shrink-0 ${
+              state.bookingFilter === st
+                ? 'bg-indigo-600 text-white border-indigo-600'
+                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+            }">${st}</button>
+          `).join('')}
+        </div>
+
+        <div class="space-y-3">
+          ${list.length === 0 ? `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 text-sm border border-slate-200">কোনো বুকিং পাওয়া যায়নি</div>` : ''}
+          ${list.map(b => {
+            const diff = daysDiffFromToday(b.date);
+            const due = Math.max(0, (Number(b.fare) || 0) - (Number(b.advance) || 0));
+            const isDouble = b.status !== 'বাতিল' && doubleMap[`${b.carNumber}__${b.date}`] > 1;
+            let cardBg = 'bg-white border-slate-200';
+            let dayBadge = '';
+            if (b.status === 'বাতিল') {
+              cardBg = 'bg-slate-100 border-slate-200 opacity-75';
+              dayBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-200 text-slate-600">বাতিল</span>`;
+            } else if (b.status === 'সম্পন্ন') {
+              cardBg = 'bg-emerald-50/50 border-emerald-200';
+              dayBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] bg-emerald-100 text-emerald-700 font-semibold">সম্পন্ন</span>`;
+            } else if (diff === 0) {
+              cardBg = 'bg-amber-50 border-amber-300';
+              dayBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] bg-amber-300 text-amber-950 font-bold">আজই</span>`;
+            } else if (diff > 0 && diff <= 3) {
+              cardBg = 'bg-yellow-50/70 border-yellow-200';
+              dayBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] bg-yellow-200 text-yellow-900 font-semibold">${diff} দিন বাকি</span>`;
+            } else if (diff > 3) {
+              dayBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] bg-indigo-100 text-indigo-700 font-medium">${diff} দিন বাকি</span>`;
+            } else if (diff < 0) {
+              cardBg = 'bg-rose-50 border-rose-200';
+              dayBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] bg-rose-200 text-rose-800 font-semibold">তারিখ পেরিয়ে গেছে</span>`;
+            }
+
+            return `
+              <div class="${cardBg} border rounded-2xl p-4 shadow-xs space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="font-bold text-slate-900 ${b.status === 'বাতিল' ? 'line-through' : ''}">${escapeHtml(b.from)} → ${escapeHtml(b.to)}</span>
+                      ${dayBadge}
+                    </div>
+                    <div class="text-xs text-slate-500 mt-0.5">${formatDateBn(b.date)} ${b.time ? '• ' + escapeHtml(b.time) : ''} • ${escapeHtml(b.carNumber)}</div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="font-bold text-slate-900">রেট: ${formatTaka(b.fare)}</div>
+                    <div class="text-[11px] text-emerald-700 font-medium">অগ্রিম: ${formatTaka(b.advance || 0)}</div>
+                    <div class="text-[11px] ${due > 0 ? 'text-rose-600 font-semibold' : 'text-slate-500'}">বাকি: ${formatTaka(due)}</div>
+                  </div>
+                </div>
+
+                ${isDouble ? `
+                  <div class="text-xs bg-rose-100 text-rose-800 px-3 py-1.5 rounded-xl font-medium flex items-center gap-1.5">
+                    <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+                    <span>সাবধান: এই গাড়ির এই দিনে আরও বুকিং আছে!</span>
+                  </div>
+                ` : ''}
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70 text-xs">
+                  <div class="text-slate-700">
+                    <strong>${escapeHtml(b.customerName)}</strong>
+                    ${b.phone ? `<a href="tel:${escapeHtml(b.phone)}" class="ml-1.5 text-indigo-600 underline">${escapeHtml(b.phone)}</a>` : ''}
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${b.status === 'নিশ্চিত' ? `
+                      <button data-convert-bk="${b.id}" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center gap-1" title="ভাড়া সম্পন্ন করে খরচ ও হিসাব যোগ করুন">
+                        <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> সম্পন্ন
+                      </button>
+                    ` : ''}
+                    <button data-copy-bk="${b.id}" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700" title="রসিদ কপি">
+                      <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button data-edit-bk="${b.id}" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium">সম্পাদনা</button>
+                    <button data-del-bk="${b.id}" class="p-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700" title="মুছে ফেলুন">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      document.getElementById('btn-new-booking').addEventListener('click', () => openBookingModal());
+      container.querySelectorAll('[data-bk-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.bookingFilter = btn.getAttribute('data-bk-filter');
+          render();
+        });
+      });
+      container.querySelectorAll('[data-edit-bk]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const bk = state.data.bookings.find(x => x.id === btn.getAttribute('data-edit-bk'));
+          if (bk) openBookingModal(bk);
+        });
+      });
+      container.querySelectorAll('[data-del-bk]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-del-bk');
+          const bk = state.data.bookings.find(x => x.id === id);
+          if (!bk) return;
+          confirmDeleteModal(`${bk.customerName}-এর বুকিং (${bk.from} → ${bk.to})`, () => {
+            state.data.bookings = state.data.bookings.filter(x => x.id !== id);
+          });
+        });
+      });
+      container.querySelectorAll('[data-copy-bk]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const bk = state.data.bookings.find(x => x.id === btn.getAttribute('data-copy-bk'));
+          if (!bk) return;
+          const due = Math.max(0, (Number(bk.fare) || 0) - (Number(bk.advance) || 0));
+          const txt = `অগ্রিম বুকিং কনফার্মেশন\nযাত্রী: ${bk.customerName}\nরুট: ${bk.from} → ${bk.to}\nতারিখ: ${formatDateBn(bk.date)} ${bk.time || ''}\nগাড়ি: ${bk.carNumber}\nভাড়ার রেট: ${formatTaka(bk.fare)}\nঅগ্রিম জমা: ${formatTaka(bk.advance || 0)}\nবাকি: ${formatTaka(due)}`;
+          copyTextToClipboard(txt);
+        });
+      });
+      container.querySelectorAll('[data-convert-bk]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const bk = state.data.bookings.find(x => x.id === btn.getAttribute('data-convert-bk'));
+          if (!bk) return;
+          openCompleteBookingPopup(bk);
+        });
+      });
+    }
+
+    // =========================================================
+    // 3. TRIP DIARY VIEW (Separate Trip Accounting System)
+    // =========================================================
+    function getFilteredTrips() {
+      const q = state.tripSearch.trim().toLowerCase();
+      return state.data.trips
+        .filter(t => isInPeriod(t.date, state.filterYear, state.filterMonth))
+        .filter(t => !state.tripDueOnly || tripDue(t) > 0)
+        .filter(t => !q || (t.customerName + ' ' + t.route + ' ' + t.carNumber + ' ' + (t.driverName || '')).toLowerCase().includes(q))
+        .slice()
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    }
+
+    function updateTripsListDOM() {
+      const list = getFilteredTrips();
+      const sumFare = list.reduce((s, t) => s + (Number(t.fare) || 0), 0);
+      const sumCost = list.reduce((s, t) => s + tripTotalCost(t), 0);
+      const sumNet = sumFare - sumCost;
+      const sumDue = list.reduce((s, t) => s + tripDue(t), 0);
+
+      const countEl = document.getElementById('trip-count-badge');
+      if (countEl) countEl.textContent = list.length;
+
+      const sumEl = document.getElementById('trip-summary-bar');
+      if (sumEl) {
+        sumEl.innerHTML = `
+          <div><span class="text-slate-500">মোট ভাড়া:</span> <strong class="text-slate-900">${formatTaka(sumFare)}</strong></div>
+          <div><span class="text-slate-500">ট্রিপ খরচ:</span> <strong class="text-amber-700">${formatTaka(sumCost)}</strong></div>
+          <div><span class="text-slate-500">নিট আয়:</span> <strong class="text-emerald-700">${formatTaka(sumNet)}</strong></div>
+          <div><span class="text-slate-500">বাকি:</span> <strong class="text-rose-600">${formatTaka(sumDue)}</strong></div>
+        `;
+      }
+
+      const listEl = document.getElementById('trip-list-container');
+      if (!listEl) return;
+
+      listEl.innerHTML = list.length === 0
+        ? `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 text-sm border border-slate-200">এই সময়কালে কোনো ট্রিপ পাওয়া যায়নি</div>`
+        : list.map(t => {
+          const cost = tripTotalCost(t);
+          const net = tripNetIncome(t);
+          const due = tripDue(t);
+          return `
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="font-bold text-slate-900">${escapeHtml(t.route)}</div>
+                  <div class="text-xs text-slate-500 mt-0.5">${formatDateBn(t.date)} • ${escapeHtml(t.carNumber)} • ড্রাইভার: ${escapeHtml(t.driverName || '-')}</div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-sm font-bold text-emerald-700">নিট: ${formatTaka(net)}</div>
+                  <div class="text-[11px] text-slate-500">ভাড়া ${formatTaka(t.fare)} − খরচ ${formatTaka(cost)}</div>
+                </div>
+              </div>
+              <div class="text-[11px] text-slate-500 flex flex-wrap gap-x-3 gap-y-1 bg-slate-50 px-2.5 py-1.5 rounded-lg">
+                <span>ড্রাইভার: ${formatTaka(t.driverCost || 0)}</span>
+                <span>গ্যাস: ${formatTaka(t.gasCost || 0)}</span>
+                <span>টোল: ${formatTaka(t.tollCost || 0)}</span>
+                <span>অন্যান্য: ${formatTaka(t.otherCost || 0)}</span>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+                <div>
+                  <span class="font-semibold text-slate-700">${escapeHtml(t.customerName)}</span>
+                  ${t.phone ? `<a href="tel:${escapeHtml(t.phone)}" class="ml-1.5 text-indigo-600 underline">${escapeHtml(t.phone)}</a>` : ''}
+                  ${due > 0 ? `<span class="ml-2 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold">বাকি: ${formatTaka(due)}</span>` : ''}
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${due > 0 ? `<button data-pay-due="${t.id}" class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-semibold">বাকি আদায়</button>` : ''}
+                  <button data-copy-trip="${t.id}" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700" title="রসিদ কপি">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button data-edit-trip="${t.id}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">সম্পাদনা</button>
+                  <button data-del-trip="${t.id}" class="p-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700" title="মুছে ফেলুন">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+      listEl.querySelectorAll('[data-edit-trip]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const t = state.data.trips.find(x => x.id === btn.getAttribute('data-edit-trip'));
+          if (t) openTripModal(t);
+        });
+      });
+      listEl.querySelectorAll('[data-del-trip]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-del-trip');
+          const t = state.data.trips.find(x => x.id === id);
+          if (!t) return;
+          confirmDeleteModal(`${t.customerName}-এর ট্রিপ (${t.route})`, () => {
+            state.data.trips = state.data.trips.filter(x => x.id !== id);
+          });
+        });
+      });
+      listEl.querySelectorAll('[data-copy-trip]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const t = state.data.trips.find(x => x.id === btn.getAttribute('data-copy-trip'));
+          if (!t) return;
+          const due = tripDue(t);
+          const paid = (Number(t.fare) || 0) - due;
+          const txt = `ট্রিপ ভাড়ার হিসাব\nযাত্রী: ${t.customerName}\nরুট: ${t.route}\nতারিখ: ${formatDateBn(t.date)}\nগাড়ি: ${t.carNumber}\nমোট ভাড়া: ${formatTaka(t.fare)}\nজমা: ${formatTaka(paid)}\nবাকি: ${formatTaka(due)}`;
+          copyTextToClipboard(txt);
+        });
+      });
+      listEl.querySelectorAll('[data-pay-due]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const t = state.data.trips.find(x => x.id === btn.getAttribute('data-pay-due'));
+          if (t) {
+            t.paidAmount = t.fare;
+            saveCurrentUserData();
+            updateTripsListDOM();
+            showToast('বাকি টাকা পরিশোধিত হিসেবে আপডেট হয়েছে');
+          }
+        });
+      });
+      lucide.createIcons();
+    }
+
+    function renderTrips(container) {
+      container.innerHTML = `
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">ট্রিপ হিসাব (<span id="trip-count-badge">0</span>)</h2>
+            <p class="text-[11px] text-slate-500">ভাড়া সম্পন্ন হওয়ার পরের আয়-ব্যয় ডেটাবেজ</p>
+          </div>
+          <button id="btn-new-trip" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs">
+            <i data-lucide="plus" class="w-4 h-4"></i> নতুন ট্রিপ
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <input id="trip-search-input" type="text" value="${escapeHtml(state.tripSearch)}" placeholder="কাস্টমার, রুট, গাড়ি বা ড্রাইভার খুঁজুন..."
+            class="flex-1 min-w-[160px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+          <select id="trip-month-filter" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+            ${MONTHS_BN.map((mn, idx) => `<option value="${idx}" ${idx === state.filterMonth ? 'selected' : ''}>${mn}</option>`).join('')}
+          </select>
+          <button id="trip-due-toggle" class="px-3 py-2 rounded-xl border text-xs font-semibold transition ${
+            state.tripDueOnly ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-600 border-slate-300'
+          }">শুধু বাকি</button>
+        </div>
+
+        <div id="trip-summary-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-white p-3 rounded-2xl border border-slate-200 text-xs"></div>
+        <div id="trip-list-container" class="space-y-3"></div>
+      `;
+
+      document.getElementById('btn-new-trip').addEventListener('click', () => openTripModal());
+      document.getElementById('trip-search-input').addEventListener('input', e => {
+        state.tripSearch = e.target.value;
+        updateTripsListDOM();
+      });
+      document.getElementById('trip-month-filter').addEventListener('change', e => {
+        state.filterMonth = Number(e.target.value);
+        updateTripsListDOM();
+      });
+      document.getElementById('trip-due-toggle').addEventListener('click', () => {
+        state.tripDueOnly = !state.tripDueOnly;
+        const btn = document.getElementById('trip-due-toggle');
+        btn.className = `px-3 py-2 rounded-xl border text-xs font-semibold transition ${
+          state.tripDueOnly ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-600 border-slate-300'
+        }`;
+        updateTripsListDOM();
+      });
+
+      updateTripsListDOM();
+    }
+
+    // =========================================================
+    // 4. FLEET & EXPENSES VIEW
+    // =========================================================
+    function renderFleet(container) {
+      container.innerHTML = `
+        <div class="flex gap-2 bg-white p-1.5 rounded-2xl border border-slate-200">
+          <button data-fsub="cars" class="flex-1 py-2 rounded-xl text-xs font-semibold transition ${state.fleetSubTab === 'cars' ? 'bg-emerald-600 text-white' : 'text-slate-600'}">গাড়ির তালিকা</button>
+          <button data-fsub="carExpenses" class="flex-1 py-2 rounded-xl text-xs font-semibold transition ${state.fleetSubTab === 'carExpenses' ? 'bg-emerald-600 text-white' : 'text-slate-600'}">গাড়ির খরচ</button>
+          <button data-fsub="otherExpenses" class="flex-1 py-2 rounded-xl text-xs font-semibold transition ${state.fleetSubTab === 'otherExpenses' ? 'bg-emerald-600 text-white' : 'text-slate-600'}">অন্যান্য খরচ</button>
+        </div>
+        <div id="fleet-sub-content" class="space-y-3"></div>
+      `;
+
+      container.querySelectorAll('[data-fsub]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.fleetSubTab = btn.getAttribute('data-fsub');
+          render();
+        });
+      });
+
+      const sub = document.getElementById('fleet-sub-content');
+      if (state.fleetSubTab === 'cars') {
+        sub.innerHTML = `
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-slate-900">আপনার গাড়ি (${state.data.cars.length})</h3>
+            <button id="btn-add-car" class="px-3 py-1.5 bg-emerald-600 text-white rounded-xl text-xs font-semibold flex items-center gap-1">
+              <i data-lucide="plus" class="w-4 h-4"></i> গাড়ি যোগ
+            </button>
+          </div>
+          ${state.data.cars.map(c => {
+            const cTrips = state.data.trips.filter(t => t.carNumber === c.number);
+            const cFare = cTrips.reduce((s, t) => s + (Number(t.fare) || 0), 0);
+            const cNet = cTrips.reduce((s, t) => s + tripNetIncome(t), 0);
+            const cExp = state.data.carExpenses.filter(e => e.carNumber === c.number).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+            const oExp = state.data.otherExpenses.filter(e => e.carNumber === c.number).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+            const profit = cNet - cExp - oExp;
+
+            const expBadge = (lbl, dt) => {
+              const d = daysDiffFromToday(dt);
+              const warn = d !== null && d <= 30;
+              return `<span class="px-2 py-0.5 rounded-lg text-[11px] ${warn ? 'bg-rose-100 text-rose-700 font-semibold' : 'bg-slate-100 text-slate-600'}">${lbl}: ${formatDateBn(dt)}</span>`;
+            };
+
+            return `
+              <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="font-bold text-slate-900">${escapeHtml(c.number)}</div>
+                    <div class="text-xs text-slate-500">${escapeHtml(c.model)} (${c.year || '-'})</div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <select data-car-status="${c.id}" class="px-2.5 py-1 rounded-xl text-xs font-semibold border border-slate-300 bg-slate-50">
+                      ${CAR_STATUSES.map(st => `<option value="${st}" ${c.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                    </select>
+                    <button data-edit-car="${c.id}" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700" title="সম্পাদনা">
+                      <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button data-del-car="${c.id}" class="p-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700" title="মুছে ফেলুন">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${expBadge('ইনসুরেন্স', c.insuranceExpiry)}
+                  ${expBadge('ফিটনেস', c.fitnessExpiry)}
+                  ${expBadge('ট্যাক্স টোকেন', c.taxTokenExpiry)}
+                </div>
+                <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-xs">
+                  <div><span class="text-slate-500 block">মোট ট্রিপ</span><strong>${cTrips.length}টি (${formatTaka(cFare)})</strong></div>
+                  <div><span class="text-slate-500 block">গাড়ির খরচ</span><strong class="text-amber-700">${formatTaka(cExp)}</strong></div>
+                  <div><span class="text-slate-500 block">সর্বমোট লাভ</span><strong class="${profit >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${formatTaka(profit)}</strong></div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        `;
+        document.getElementById('btn-add-car').addEventListener('click', () => openCarModal());
+        sub.querySelectorAll('[data-car-status]').forEach(sel => {
+          sel.addEventListener('change', e => {
+            const car = state.data.cars.find(x => x.id === sel.getAttribute('data-car-status'));
+            if (car) {
+              car.status = e.target.value;
+              saveCurrentUserData();
+              showToast('গাড়ির অবস্থা আপডেট হয়েছে');
+            }
+          });
+        });
+        sub.querySelectorAll('[data-edit-car]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const car = state.data.cars.find(x => x.id === btn.getAttribute('data-edit-car'));
+            if (car) openCarModal(car);
+          });
+        });
+        sub.querySelectorAll('[data-del-car]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-del-car');
+            const car = state.data.cars.find(x => x.id === id);
+            if (!car) return;
+            confirmDeleteModal(car.number, () => {
+              state.data.cars = state.data.cars.filter(x => x.id !== id);
+            });
+          });
+        });
+      } else if (state.fleetSubTab === 'carExpenses') {
+        const list = state.data.carExpenses.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        sub.innerHTML = `
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-slate-900">গাড়ির খরচ (${list.length})</h3>
+            <button id="btn-add-ce" class="px-3 py-1.5 bg-amber-600 text-white rounded-xl text-xs font-semibold flex items-center gap-1">
+              <i data-lucide="plus" class="w-4 h-4"></i> খরচ যোগ
+            </button>
+          </div>
+          ${list.map(e => `
+            <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs flex items-start justify-between gap-2">
+              <div>
+                <div class="font-bold text-slate-900 text-sm">${escapeHtml(e.type)}</div>
+                <div class="text-xs text-slate-600">${escapeHtml(e.carNumber)} • ${escapeHtml(e.description || '-')}</div>
+                <div class="text-[11px] text-slate-400 mt-1">${formatDateBn(e.date)} ${e.mileage ? '• ' + e.mileage + ' কি.মি.' : ''} ${e.shop ? '• ' + escapeHtml(e.shop) : ''}</div>
+              </div>
+              <div class="text-right shrink-0 space-y-1">
+                <div class="font-bold text-amber-700">${formatTaka(e.amount)}</div>
+                ${e.nextServiceDate ? `<div class="text-[11px] text-slate-500">পরবর্তী: ${formatDateBn(e.nextServiceDate)}</div>` : ''}
+                <div class="flex justify-end gap-1">
+                  <button data-edit-ce="${e.id}" class="p-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                  <button data-del-ce="${e.id}" class="p-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        `;
+        document.getElementById('btn-add-ce').addEventListener('click', () => openCarExpenseModal());
+        sub.querySelectorAll('[data-edit-ce]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const ce = state.data.carExpenses.find(x => x.id === btn.getAttribute('data-edit-ce'));
+            if (ce) openCarExpenseModal(ce);
+          });
+        });
+        sub.querySelectorAll('[data-del-ce]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-del-ce');
+            const ce = state.data.carExpenses.find(x => x.id === id);
+            if (!ce) return;
+            confirmDeleteModal(`${ce.type} (${formatTaka(ce.amount)})`, () => {
+              state.data.carExpenses = state.data.carExpenses.filter(x => x.id !== id);
+            });
+          });
+        });
+      } else {
+        const list = state.data.otherExpenses.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        sub.innerHTML = `
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-slate-900">অন্যান্য সাধারণ খরচ (${list.length})</h3>
+            <button id="btn-add-oe" class="px-3 py-1.5 bg-slate-800 text-white rounded-xl text-xs font-semibold flex items-center gap-1">
+              <i data-lucide="plus" class="w-4 h-4"></i> খরচ যোগ
+            </button>
+          </div>
+          ${list.map(e => `
+            <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs flex items-start justify-between gap-2">
+              <div>
+                <div class="font-bold text-slate-900 text-sm">${escapeHtml(e.type)}</div>
+                <div class="text-xs text-slate-600">${escapeHtml(e.description || '-')} ${e.paidTo ? '• ' + escapeHtml(e.paidTo) : ''}</div>
+                <div class="text-[11px] text-slate-400 mt-1">${formatDateBn(e.date)} ${e.carNumber ? '• ' + escapeHtml(e.carNumber) : ''}</div>
+              </div>
+              <div class="text-right shrink-0 space-y-1">
+                <div class="font-bold text-slate-900">${formatTaka(e.amount)}</div>
+                <div class="flex justify-end gap-1">
+                  <button data-edit-oe="${e.id}" class="p-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                  <button data-del-oe="${e.id}" class="p-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        `;
+        document.getElementById('btn-add-oe').addEventListener('click', () => openOtherExpenseModal());
+        sub.querySelectorAll('[data-edit-oe]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const oe = state.data.otherExpenses.find(x => x.id === btn.getAttribute('data-edit-oe'));
+            if (oe) openOtherExpenseModal(oe);
+          });
+        });
+        sub.querySelectorAll('[data-del-oe]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-del-oe');
+            const oe = state.data.otherExpenses.find(x => x.id === id);
+            if (!oe) return;
+            confirmDeleteModal(`${oe.type} (${formatTaka(oe.amount)})`, () => {
+              state.data.otherExpenses = state.data.otherExpenses.filter(x => x.id !== id);
+            });
+          });
+        });
+      }
+    }
+
+    // =========================================================
+    // 5. REPORTS VIEW
+    // =========================================================
+    function renderReports(container) {
+      container.innerHTML = `
+        <div class="flex gap-2 bg-white p-1.5 rounded-2xl border border-slate-200">
+          <button data-rsub="daily" class="flex-1 py-2 rounded-xl text-xs font-semibold transition ${state.reportSubTab === 'daily' ? 'bg-emerald-600 text-white' : 'text-slate-600'}">দৈনিক রিপোর্ট</button>
+          <button data-rsub="monthly" class="flex-1 py-2 rounded-xl text-xs font-semibold transition ${state.reportSubTab === 'monthly' ? 'bg-emerald-600 text-white' : 'text-slate-600'}">মাসিক রিপোর্ট</button>
+          <button data-rsub="carExpenseMatrix" class="flex-1 py-2 rounded-xl text-xs font-semibold transition ${state.reportSubTab === 'carExpenseMatrix' ? 'bg-emerald-600 text-white' : 'text-slate-600'}">গাড়ির খরচ</button>
+        </div>
+        <div id="report-sub-content" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs overflow-x-auto"></div>
+      `;
+      container.querySelectorAll('[data-rsub]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.reportSubTab = btn.getAttribute('data-rsub');
+          render();
+        });
+      });
+
+      const sub = document.getElementById('report-sub-content');
+      const y = state.filterYear;
+
+      if (state.reportSubTab === 'daily') {
+        const m = state.reportMonth;
+        const daysInMonth = new Date(y, m, 0).getDate();
+        let rowsHtml = '';
+        let totTrips = 0, totFare = 0, totCostAll = 0, totProfit = 0;
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const iso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const wd = WEEKDAYS_BN[new Date(y, m - 1, d).getDay()];
+          const dTrips = state.data.trips.filter(t => t.date === iso);
+          const fare = dTrips.reduce((s, t) => s + (Number(t.fare) || 0), 0);
+          const tCost = dTrips.reduce((s, t) => s + tripTotalCost(t), 0);
+          const cExp = state.data.carExpenses.filter(e => e.date === iso).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+          const oExp = state.data.otherExpenses.filter(e => e.date === iso).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+          const dayCost = tCost + cExp + oExp;
+          const dayProfit = fare - dayCost;
+
+          totTrips += dTrips.length;
+          totFare += fare;
+          totCostAll += dayCost;
+          totProfit += dayProfit;
+
+          if (dTrips.length > 0 || cExp > 0 || oExp > 0) {
+            rowsHtml += `
+              <tr class="border-b border-slate-100 text-xs">
+                <td class="py-2 pr-2 font-medium whitespace-nowrap">${toBnDigits(String(d).padStart(2, '0'))}/${toBnDigits(String(m).padStart(2, '0'))} (${wd})</td>
+                <td class="py-2 px-2 text-center">${toBnDigits(dTrips.length)}</td>
+                <td class="py-2 px-2 text-right">${formatTaka(fare)}</td>
+                <td class="py-2 px-2 text-right text-amber-700">${formatTaka(dayCost)}</td>
+                <td class="py-2 pl-2 text-right font-bold ${dayProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${formatTaka(dayProfit)}</td>
+              </tr>
+            `;
+          }
+        }
+        sub.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-sm font-bold text-slate-800">দৈনিক হিসাব (${MONTHS_BN[m]} ${y})</h3>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <select id="rep-month-sel" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs">
+                ${MONTHS_BN.slice(1).map((mn, i) => `<option value="${i + 1}" ${i + 1 === m ? 'selected' : ''}>${mn}</option>`).join('')}
+              </select>
+              <button id="btn-rep-pdf" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center gap-1">
+                <i data-lucide="printer" class="w-3.5 h-3.5"></i> PDF / প্রিন্ট
+              </button>
+              <button id="btn-rep-doc" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1">
+                <i data-lucide="file-text" class="w-3.5 h-3.5"></i> ডকুমেন্ট (.doc)
+              </button>
+            </div>
+          </div>
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] text-slate-500">
+                <th class="py-2 pr-2">তারিখ</th>
+                <th class="py-2 px-2 text-center">ট্রিপ</th>
+                <th class="py-2 px-2 text-right">ভাড়া</th>
+                <th class="py-2 px-2 text-right">মোট খরচ</th>
+                <th class="py-2 pl-2 text-right">লাভ</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml || `<tr><td colspan="5" class="py-6 text-center text-xs text-slate-400">এই মাসে কোনো এন্ট্রি নেই</td></tr>`}
+            </tbody>
+            <tfoot>
+              <tr class="bg-slate-50 font-bold text-xs">
+                <td class="py-2.5 pr-2">মোট</td>
+                <td class="py-2.5 px-2 text-center">${toBnDigits(totTrips)}</td>
+                <td class="py-2.5 px-2 text-right">${formatTaka(totFare)}</td>
+                <td class="py-2.5 px-2 text-right text-amber-700">${formatTaka(totCostAll)}</td>
+                <td class="py-2.5 pl-2 text-right text-emerald-700">${formatTaka(totProfit)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        `;
+        document.getElementById('rep-month-sel').addEventListener('change', e => {
+          state.reportMonth = Number(e.target.value);
+          render();
+        });
+        document.getElementById('btn-rep-pdf').addEventListener('click', () => exportMonthlyReport(y, m, 'pdf'));
+        document.getElementById('btn-rep-doc').addEventListener('click', () => exportMonthlyReport(y, m, 'doc'));
+      } else if (state.reportSubTab === 'monthly') {
+        sub.innerHTML = `
+          <h3 class="text-sm font-bold text-slate-800 mb-3">${y} সালের মাসিক সারসংক্ষেপ</h3>
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] text-slate-500">
+                <th class="py-2 pr-2">মাস</th>
+                <th class="py-2 px-2 text-center">ট্রিপ</th>
+                <th class="py-2 px-2 text-right">ভাড়া</th>
+                <th class="py-2 px-2 text-right">খরচ</th>
+                <th class="py-2 pl-2 text-right">নিট লাভ</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${MONTHS_BN.slice(1).map((mn, i) => {
+                const mo = i + 1;
+                const mTrips = state.data.trips.filter(t => isInPeriod(t.date, y, mo));
+                const fare = mTrips.reduce((s, t) => s + (Number(t.fare) || 0), 0);
+                const tCost = mTrips.reduce((s, t) => s + tripTotalCost(t), 0);
+                const cExp = state.data.carExpenses.filter(e => isInPeriod(e.date, y, mo)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+                const oExp = state.data.otherExpenses.filter(e => isInPeriod(e.date, y, mo)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+                const exp = tCost + cExp + oExp;
+                const profit = fare - exp;
+                return `
+                  <tr class="border-b border-slate-100">
+                    <td class="py-2 pr-2 font-medium">${mn}</td>
+                    <td class="py-2 px-2 text-center">${toBnDigits(mTrips.length)}</td>
+                    <td class="py-2 px-2 text-right">${formatTaka(fare)}</td>
+                    <td class="py-2 px-2 text-right text-amber-700">${formatTaka(exp)}</td>
+                    <td class="py-2 pl-2 text-right font-bold ${profit >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${formatTaka(profit)}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        `;
+      } else {
+        sub.innerHTML = `
+          <h3 class="text-sm font-bold text-slate-800 mb-3">গাড়ি অনুযায়ী খরচের হিসাব (${y})</h3>
+          <div class="space-y-3">
+            ${state.data.cars.map(c => {
+              const exps = state.data.carExpenses.filter(e => e.carNumber === c.number && isInPeriod(e.date, y, state.filterMonth));
+              const tot = exps.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+              const byCat = {};
+              exps.forEach(e => { byCat[e.type] = (byCat[e.type] || 0) + (Number(e.amount) || 0); });
+              return `
+                <div class="border border-slate-200 rounded-xl p-3">
+                  <div class="flex justify-between font-bold text-xs text-slate-800 mb-2">
+                    <span>${escapeHtml(c.number)}</span>
+                    <span class="text-amber-700">মোট: ${formatTaka(tot)}</span>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${Object.keys(byCat).length === 0 ? `<span class="text-xs text-slate-400">কোনো খরচ নেই</span>` : ''}
+                    ${Object.entries(byCat).map(([k, v]) => `
+                      <span class="px-2 py-1 rounded-lg bg-amber-50 text-amber-900 text-[11px]">${escapeHtml(k)}: <strong>${formatTaka(v)}</strong></span>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================
+    // MODALS (Trip, Booking, Car, Expenses, Backup)
+    // =========================================================
+    function buildMonthlyReportHtml(year, month) {
+      const mName = MONTHS_BN[month];
+      const mTrips = state.data.trips.filter(t => isInPeriod(t.date, year, month)).slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      const mCarExp = state.data.carExpenses.filter(e => isInPeriod(e.date, year, month)).slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      const mOtherExp = state.data.otherExpenses.filter(e => isInPeriod(e.date, year, month)).slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+      const totFare = mTrips.reduce((s, t) => s + (Number(t.fare) || 0), 0);
+      const totTripCost = mTrips.reduce((s, t) => s + tripTotalCost(t), 0);
+      const totCarExp = mCarExp.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const totOtherExp = mOtherExp.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const totDue = mTrips.reduce((s, t) => s + tripDue(t), 0);
+      const netProfit = (totFare - totTripCost) - totCarExp - totOtherExp;
+
+      return `
+        <div style="font-family: 'Noto Sans Bengali', Arial, sans-serif; color: #0f172a; max-width: 800px; margin: 0 auto;">
+          <div style="border-bottom: 2px solid #047857; padding-bottom: 10px; margin-bottom: 16px;">
+            <h1 style="margin: 0; font-size: 20px; color: #047857;">${escapeHtml(state.user.name)} — মাসিক আয়-ব্যয় রিপোর্ট</h1>
+            <p style="margin: 4px 0 0; font-size: 12px; color: #475569;">সময়কাল: ${mName} ${year} • অ্যাকাউন্ট: ${escapeHtml(state.user.email)} • তৈরির তারিখ: ${formatDateBn(new Date().toISOString().slice(0, 10))}</p>
+          </div>
+
+          <table style="width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 12px;">
+            <tr>
+              <td style="border: 1px solid #cbd5e1; padding: 8px; background: #f8fafc;"><strong>মোট ট্রিপ:</strong> ${mTrips.length}টি</td>
+              <td style="border: 1px solid #cbd5e1; padding: 8px; background: #f8fafc;"><strong>মোট ভাড়া:</strong> ${formatTaka(totFare)}</td>
+              <td style="border: 1px solid #cbd5e1; padding: 8px; background: #f8fafc;"><strong>ট্রিপ খরচ:</strong> ${formatTaka(totTripCost)}</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #cbd5e1; padding: 8px; background: #f8fafc;"><strong>গাড়ি + অন্যান্য খরচ:</strong> ${formatTaka(totCarExp + totOtherExp)}</td>
+              <td style="border: 1px solid #cbd5e1; padding: 8px; background: #f8fafc;"><strong>বাকি টাকা:</strong> ${formatTaka(totDue)}</td>
+              <td style="border: 1px solid #cbd5e1; padding: 8px; background: #ecfdf5; color: #065f46;"><strong>মোট নিট লাভ:</strong> ${formatTaka(netProfit)}</td>
+            </tr>
+          </table>
+
+          <h3 style="font-size: 14px; margin: 14px 0 6px;">১. ট্রিপ হিসাব (${mTrips.length}টি)</h3>
+          <table style="width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 16px;">
+            <thead>
+              <tr style="background: #f1f5f9;">
+                <th style="border: 1px solid #cbd5e1; padding: 6px; text-align: left;">তারিখ</th>
+                <th style="border: 1px solid #cbd5e1; padding: 6px; text-align: left;">যাত্রী ও রুট</th>
+                <th style="border: 1px solid #cbd5e1; padding: 6px; text-align: left;">গাড়ি</th>
+                <th style="border: 1px solid #cbd5e1; padding: 6px; text-align: right;">ভাড়া</th>
+                <th style="border: 1px solid #cbd5e1; padding: 6px; text-align: right;">খরচ</th>
+                <th style="border: 1px solid #cbd5e1; padding: 6px; text-align: right;">নিট আয়</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${mTrips.length === 0 ? `<tr><td colspan="6" style="border: 1px solid #cbd5e1; padding: 8px; text-align: center; color: #64748b;">এই মাসে কোনো ট্রিপ নেই</td></tr>` :
+                mTrips.map(t => `
+                  <tr>
+                    <td style="border: 1px solid #cbd5e1; padding: 6px;">${formatDateBn(t.date)}</td>
+                    <td style="border: 1px solid #cbd5e1; padding: 6px;">${escapeHtml(t.customerName)} (${escapeHtml(t.route)})</td>
+                    <td style="border: 1px solid #cbd5e1; padding: 6px;">${escapeHtml(t.carNumber)}</td>
+                    <td style="border: 1px solid #cbd5e1; padding: 6px; text-align: right;">${formatTaka(t.fare)}</td>
+                    <td style="border: 1px solid #cbd5e1; padding: 6px; text-align: right;">${formatTaka(tripTotalCost(t))}</td>
+                    <td style="border: 1px solid #cbd5e1; padding: 6px; text-align: right;">${formatTaka(tripNetIncome(t))}</td>
+                  </tr>
+                `).join('')
+              }
+            </tbody>
+          </table>
+
+          <h3 style="font-size: 14px; margin: 14px 0 6px;">২. গাড়ির খরচ ও অন্যান্য খরচ (${mCarExp.length + mOtherExp.length}টি)</h3>
+          <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
+            <thead>
+              <tr style="background: #f1f5f9;">
+                <th style="border: 1px solid #cbd5e1; padding: 6px; text-align: left;">তারিখ</th>
+                <th style="border: 1px solid #cbd5e1; padding: 6px; text-align: left;">খরচের ধরন</th>
+                <th style="border: 1px solid #cbd5e1; padding: 6px; text-align: left;">গাড়ি / বিবরণ</th>
+                <th style="border: 1px solid #cbd5e1; padding: 6px; text-align: right;">টাকা</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${(mCarExp.length + mOtherExp.length) === 0 ? `<tr><td colspan="4" style="border: 1px solid #cbd5e1; padding: 8px; text-align: center; color: #64748b;">এই মাসে কোনো খরচ নেই</td></tr>` :
+                [...mCarExp.map(e => ({ date: e.date, type: e.type, desc: `${e.carNumber} ${e.description ? '• ' + e.description : ''}`, amount: e.amount })),
+                 ...mOtherExp.map(e => ({ date: e.date, type: e.type, desc: `${e.description || ''} ${e.paidTo ? '• ' + e.paidTo : ''}`, amount: e.amount }))]
+                 .sort((a, b) => (a.date || '').localeCompare(b.date || ''))
+                 .map(x => `
+                  <tr>
+                    <td style="border: 1px solid #cbd5e1; padding: 6px;">${formatDateBn(x.date)}</td>
+                    <td style="border: 1px solid #cbd5e1; padding: 6px;">${escapeHtml(x.type)}</td>
+                    <td style="border: 1px solid #cbd5e1; padding: 6px;">${escapeHtml(x.desc || '-')}</td>
+                    <td style="border: 1px solid #cbd5e1; padding: 6px; text-align: right;">${formatTaka(x.amount)}</td>
+                  </tr>
+                `).join('')
+              }
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function exportMonthlyReport(year, month, mode) {
+      const htmlBody = buildMonthlyReportHtml(year, month);
+      if (mode === 'pdf') {
+        const printArea = document.getElementById('print-report-area');
+        printArea.innerHTML = htmlBody;
+        window.print();
+        showToast('প্রিন্ট বা Save as PDF নির্বাচন করুন');
+      } else {
+        const fullDoc = `<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>${MONTHS_BN[month]} ${year} রিপোর্ট</title></head><body>${htmlBody}</body></html>`;
+        const blob = new Blob(['\ufeff', fullDoc], { type: 'application/msword' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Car_Rental_Report_${year}_${String(month).padStart(2, '0')}.doc`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`${MONTHS_BN[month]} ${year}-এর ডকুমেন্ট ডাউনলোড হয়েছে`);
+      }
+    }
+
+    function renderCarField(selectedCar) {
+      if (state.data.cars.length === 0) {
+        return `<input name="carNumber" type="text" required value="${escapeHtml(selectedCar || '')}" placeholder="গাড়ির নম্বর লিখুন (যেমন: ঢাকা মেট্রো-গ ১১-২২৩৩)" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />`;
+      }
+      return `<select name="carNumber" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">
+        ${state.data.cars.map(c => `<option value="${escapeHtml(c.number)}" ${c.number === selectedCar ? 'selected' : ''}>${escapeHtml(c.number)}</option>`).join('')}
+      </select>`;
+    }
+
+    function openCompleteBookingPopup(bk) {
+      const todayIso = new Date().toISOString().slice(0, 10);
+      openModal('ভাড়া সম্পন্ন — খরচ ও হিসাব দিন', `
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900 space-y-1">
+          <div class="font-bold">${escapeHtml(bk.from)} → ${escapeHtml(bk.to)} (${escapeHtml(bk.customerName)})</div>
+          <div>গাড়ি: ${escapeHtml(bk.carNumber || '-')} • বুকিং রেট: <strong>${formatTaka(bk.fare)}</strong> • অগ্রিম ছিল: <strong>${formatTaka(bk.advance || 0)}</strong></div>
+        </div>
+        <form id="complete-bk-form" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-xs font-medium text-slate-600">সম্পন্ন হওয়ার তারিখ</label>
+              <input name="date" type="date" required value="${bk.date || todayIso}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="text-xs font-medium text-slate-600">ড্রাইভারের নাম</label>
+              <input name="driverName" type="text" placeholder="ড্রাইভারের নাম" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-xs font-medium text-slate-600">মোট কত টাকা ভাড়া মারছেন (৳)</label>
+              <input name="fare" type="number" min="0" required value="${bk.fare || ''}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+            </div>
+            <div>
+              <label class="text-xs font-medium text-slate-600">মোট কত টাকা পাইছেন (৳)</label>
+              <input name="paidAmount" type="number" min="0" value="${bk.fare || ''}" placeholder="খালি রাখলে পুরোটা জমা" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div><label class="text-[11px] text-slate-500">ড্রাইভার খরচ (৳)</label><input name="driverCost" type="number" min="0" placeholder="0" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" /></div>
+            <div><label class="text-[11px] text-slate-500">গ্যাস বিল (৳)</label><input name="gasCost" type="number" min="0" placeholder="0" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" /></div>
+            <div><label class="text-[11px] text-slate-500">টোল (৳)</label><input name="tollCost" type="number" min="0" placeholder="0" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" /></div>
+            <div><label class="text-[11px] text-slate-500">অন্যান্য (৳)</label><input name="otherCost" type="number" min="0" placeholder="0" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" /></div>
+          </div>
+          <div id="cbk-live-preview" class="bg-slate-100 border border-slate-200 rounded-xl p-2.5 text-xs flex justify-between font-semibold text-slate-800">
+            <span>মোট খরচ: ৳0</span><span>নিট আয়: ৳0</span><span>বাকি: ৳0</span>
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">নোট</label>
+            <input name="note" type="text" value="${escapeHtml(bk.note || '')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl">সম্পন্ন করে দৈনিক হিসাবে সেভ করুন</button>
+        </form>
+      `);
+
+      const form = document.getElementById('complete-bk-form');
+      const updatePreview = () => {
+        const obj = Object.fromEntries(new FormData(form).entries());
+        const c = tripTotalCost(obj);
+        const n = tripNetIncome(obj);
+        const d = tripDue(obj);
+        document.getElementById('cbk-live-preview').innerHTML =
+          `<span>মোট খরচ: ${formatTaka(c)}</span><span class="text-emerald-700">নিট আয়: ${formatTaka(n)}</span><span class="${d > 0 ? 'text-rose-600' : ''}">বাকি: ${formatTaka(d)}</span>`;
+      };
+      form.addEventListener('input', updatePreview);
+      updatePreview();
+
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const fd = Object.fromEntries(new FormData(form).entries());
+        bk.status = 'সম্পন্ন';
+        state.data.trips.push({
+          id: 'trip-' + Date.now(),
+          date: fd.date,
+          customerName: bk.customerName,
+          phone: bk.phone || '',
+          route: `${bk.from} → ${bk.to}`,
+          carNumber: bk.carNumber || '',
+          fare: fd.fare,
+          driverCost: fd.driverCost || 0,
+          gasCost: fd.gasCost || 0,
+          tollCost: fd.tollCost || 0,
+          otherCost: fd.otherCost || 0,
+          paidAmount: fd.paidAmount,
+          driverName: fd.driverName || '',
+          note: fd.note || ''
+        });
+        saveCurrentUserData();
+        closeModal();
+        render();
+        showToast('ভাড়া সম্পন্ন হয়েছে এবং দৈনিক হিসাব খাতায় যোগ হয়েছে!');
+      });
+    }
+
+    function openTripModal(existing = null) {
+      const t = existing || {
+        date: new Date().toISOString().slice(0, 10),
+        customerName: '', phone: '', route: '',
+        carNumber: state.data.cars[0]?.number || '',
+        fare: '', driverCost: '', gasCost: '', tollCost: '', otherCost: '',
+        paidAmount: '', driverName: '', note: ''
+      };
+      const isEdit = Boolean(existing && existing.id);
+      const fromBookingId = existing && existing._fromBookingId ? existing._fromBookingId : null;
+      const bookingAdvance = existing && existing._bookingAdvance ? Number(existing._bookingAdvance) : 0;
+
+      openModal(isEdit ? 'ট্রিপ সম্পাদনা' : 'ট্রিপের আসল হিসাব যোগ করুন', `
+        ${fromBookingId ? `
+          <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 text-xs text-indigo-900">
+            অগ্রিম বুকিং থেকে তথ্য আনা হয়েছে (আগে অগ্রিম ছিল: <strong>${formatTaka(bookingAdvance)}</strong>)। ট্রিপ শেষে মোট কত ভাড়া হলো, মোট কত পেলেন এবং ড্রাইভার-গ্যাস-টোল খরচ লিখে সেভ করুন।
+          </div>
+        ` : ''}
+        <form id="trip-form" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-xs font-medium text-slate-600">তারিখ</label>
+              <input name="date" type="date" required value="${t.date}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="text-xs font-medium text-slate-600">গাড়ি</label>
+              ${renderCarField(t.carNumber)}
+            </div>
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">রুট (কোথা থেকে → কোথায়)</label>
+            <input name="route" type="text" required value="${escapeHtml(t.route)}" placeholder="যেমন: কুমিল্লা → ঢাকা" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-xs font-medium text-slate-600">যাত্রী / কাস্টমারের নাম</label>
+              <input name="customerName" type="text" required value="${escapeHtml(t.customerName)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="text-xs font-medium text-slate-600">মোবাইল নম্বর</label>
+              <input name="phone" type="tel" value="${escapeHtml(t.phone)}" placeholder="017..." class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-xs font-medium text-slate-600">আসল ভাড়া (৳)</label>
+              <input name="fare" type="number" min="0" required value="${t.fare}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+            </div>
+            <div>
+              <label class="text-xs font-medium text-slate-600">মোট টাকা পেয়েছি (৳)</label>
+              <input name="paidAmount" type="number" min="0" value="${t.paidAmount}" placeholder="খালি রাখলে পুরোটা জমা" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div><label class="text-[11px] text-slate-500">ড্রাইভারকে (৳)</label><input name="driverCost" type="number" min="0" value="${t.driverCost}" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" /></div>
+            <div><label class="text-[11px] text-slate-500">গ্যাস বিল (৳)</label><input name="gasCost" type="number" min="0" value="${t.gasCost}" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" /></div>
+            <div><label class="text-[11px] text-slate-500">টোল (৳)</label><input name="tollCost" type="number" min="0" value="${t.tollCost}" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" /></div>
+            <div><label class="text-[11px] text-slate-500">অন্যান্য (৳)</label><input name="otherCost" type="number" min="0" value="${t.otherCost}" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" /></div>
+          </div>
+          <div id="trip-live-preview" class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-xs flex justify-between font-semibold text-emerald-900">
+            <span>মোট খরচ: ৳0</span><span>নিট আয়: ৳0</span><span>বাকি: ৳0</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="text-xs font-medium text-slate-600">ড্রাইভারের নাম</label><input name="driverName" type="text" value="${escapeHtml(t.driverName)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="text-xs font-medium text-slate-600">নোট</label><input name="note" type="text" value="${escapeHtml(t.note)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          </div>
+          <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl">ট্রিপ হিসাব সংরক্ষণ করুন</button>
+        </form>
+      `);
+
+      const form = document.getElementById('trip-form');
+      const updatePreview = () => {
+        const fd = new FormData(form);
+        const obj = Object.fromEntries(fd.entries());
+        const c = tripTotalCost(obj);
+        const n = tripNetIncome(obj);
+        const d = tripDue(obj);
+        document.getElementById('trip-live-preview').innerHTML =
+          `<span>মোট খরচ: ${formatTaka(c)}</span><span>নিট আয়: ${formatTaka(n)}</span><span class="${d > 0 ? 'text-rose-600' : ''}">বাকি: ${formatTaka(d)}</span>`;
+      };
+      form.addEventListener('input', updatePreview);
+      updatePreview();
+
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const fd = new FormData(form);
+        const payload = Object.fromEntries(fd.entries());
+        if (isEdit) {
+          Object.assign(existing, payload);
+        } else {
+          state.data.trips.push({ id: 'trip-' + Date.now(), ...payload });
+          if (fromBookingId) {
+            const bk = state.data.bookings.find(x => x.id === fromBookingId);
+            if (bk) bk.status = 'সম্পন্ন';
+          }
+        }
+        saveCurrentUserData();
+        closeModal();
+        render();
+        showToast('ট্রিপের আসল হিসাব সংরক্ষিত হয়েছে');
+      });
+    }
+
+    function openBookingModal(existing = null) {
+      const b = existing || {
+        date: new Date().toISOString().slice(0, 10),
+        time: '10:00', customerName: '', phone: '', from: '', to: '',
+        carNumber: state.data.cars[0]?.number || '',
+        fare: '', advance: '', status: 'নিশ্চিত', note: ''
+      };
+      const isEdit = Boolean(existing && existing.id);
+      openModal(isEdit ? 'অগ্রিম বুকিং সম্পাদনা' : 'নতুন অগ্রিম বুকিং', `
+        <form id="booking-form" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="text-xs font-medium text-slate-600">তারিখ</label><input name="date" type="date" required value="${b.date}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="text-xs font-medium text-slate-600">সময়</label><input name="time" type="text" value="${escapeHtml(b.time)}" placeholder="10:00 AM" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="text-xs font-medium text-slate-600">কোথা থেকে</label><input name="from" type="text" required value="${escapeHtml(b.from)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="text-xs font-medium text-slate-600">কোথায় যাবে</label><input name="to" type="text" required value="${escapeHtml(b.to)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="text-xs font-medium text-slate-600">যাত্রীর নাম</label><input name="customerName" type="text" required value="${escapeHtml(b.customerName)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="text-xs font-medium text-slate-600">মোবাইল</label><input name="phone" type="tel" value="${escapeHtml(b.phone)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-xs font-medium text-slate-600">গাড়ি</label>
+              ${renderCarField(b.carNumber)}
+            </div>
+            <div>
+              <label class="text-xs font-medium text-slate-600">অবস্থা</label>
+              <select name="status" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                ${BOOKING_STATUSES.map(st => `<option value="${st}" ${st === b.status ? 'selected' : ''}>${st}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="text-xs font-medium text-slate-600">ভাড়ার রেট (৳)</label><input name="fare" type="number" min="0" required value="${b.fare}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" /></div>
+            <div><label class="text-xs font-medium text-slate-600">অগ্রিম পেয়েছি (৳)</label><input name="advance" type="number" min="0" value="${b.advance}" placeholder="০" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          </div>
+          <div><label class="text-xs font-medium text-slate-600">নোট</label><input name="note" type="text" value="${escapeHtml(b.note)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl">বুকিং সংরক্ষণ করুন</button>
+        </form>
+      `);
+      const prevStatus = b.status;
+      document.getElementById('booking-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const payload = Object.fromEntries(new FormData(e.target).entries());
+        let targetBk;
+        if (isEdit) {
+          Object.assign(existing, payload);
+          targetBk = existing;
+        } else {
+          targetBk = { id: 'bk-' + Date.now(), ...payload };
+          state.data.bookings.push(targetBk);
+        }
+        saveCurrentUserData();
+        closeModal();
+        if (payload.status === 'সম্পন্ন' && prevStatus !== 'সম্পন্ন') {
+          openCompleteBookingPopup(targetBk);
+        } else {
+          render();
+          showToast('অগ্রিম বুকিং সংরক্ষিত হয়েছে');
+        }
+      });
+    }
+
+    function openCarModal(existing = null) {
+      const c = existing || { number: '', model: '', year: 2020, insuranceExpiry: '', fitnessExpiry: '', taxTokenExpiry: '' };
+      const isEdit = Boolean(existing && existing.id);
+      openModal(isEdit ? 'গাড়ির তথ্য সম্পাদনা' : 'নতুন গাড়ি যোগ করুন', `
+        <form id="car-form" class="space-y-3">
+          <div><label class="text-xs font-medium text-slate-600">গাড়ির নম্বর</label><input name="number" type="text" required value="${escapeHtml(c.number)}" placeholder="যেমন: ঢাকা মেট্রো-গ ১৪-৮৮৯৯" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="text-xs font-medium text-slate-600">মডেল</label><input name="model" type="text" required value="${escapeHtml(c.model)}" placeholder="Toyota Noah" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="text-xs font-medium text-slate-600">সাল</label><input name="year" type="number" value="${c.year || 2020}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div><label class="text-[11px] text-slate-500">ইনসুরেন্স শেষ</label><input name="insuranceExpiry" type="date" value="${c.insuranceExpiry || ''}" class="w-full mt-0.5 px-2 py-1.5 rounded-lg border border-slate-300 text-xs" /></div>
+            <div><label class="text-[11px] text-slate-500">ফিটনেস শেষ</label><input name="fitnessExpiry" type="date" value="${c.fitnessExpiry || ''}" class="w-full mt-0.5 px-2 py-1.5 rounded-lg border border-slate-300 text-xs" /></div>
+            <div><label class="text-[11px] text-slate-500">ট্যাক্স টোকেন শেষ</label><input name="taxTokenExpiry" type="date" value="${c.taxTokenExpiry || ''}" class="w-full mt-0.5 px-2 py-1.5 rounded-lg border border-slate-300 text-xs" /></div>
+          </div>
+          <button type="submit" class="w-full py-2.5 bg-emerald-600 text-white font-bold rounded-xl">${isEdit ? 'আপডেট করুন' : 'গাড়ি যোগ করুন'}</button>
+        </form>
+      `);
+      document.getElementById('car-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const payload = Object.fromEntries(new FormData(e.target).entries());
+        if (isEdit) {
+          Object.assign(existing, payload);
+        } else {
+          state.data.cars.push({ id: 'car-' + Date.now(), status: 'খালি', ...payload });
+        }
+        saveCurrentUserData();
+        closeModal();
+        render();
+        showToast(isEdit ? 'গাড়ির তথ্য আপডেট হয়েছে' : 'নতুন গাড়ি যুক্ত হয়েছে');
+      });
+    }
+
+    function openCarExpenseModal(existing = null) {
+      const ce = existing || {
+        date: new Date().toISOString().slice(0, 10),
+        carNumber: state.data.cars[0]?.number || '',
+        type: CAR_EXPENSE_TYPES[0],
+        amount: '', description: '', mileage: '', shop: '', nextServiceDate: ''
+      };
+      const isEdit = Boolean(existing && existing.id);
+      openModal(isEdit ? 'গাড়ির খরচ সম্পাদনা' : 'গাড়ির খরচ যোগ করুন', `
+        <form id="ce-form" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="text-xs font-medium text-slate-600">তারিখ</label><input name="date" type="date" required value="${ce.date}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div>
+              <label class="text-xs font-medium text-slate-600">গাড়ি</label>
+              ${renderCarField(ce.carNumber)}
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-xs font-medium text-slate-600">খরচের ধরন</label>
+              <select name="type" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                ${CAR_EXPENSE_TYPES.map(tp => `<option value="${tp}" ${tp === ce.type ? 'selected' : ''}>${tp}</option>`).join('')}
+              </select>
+            </div>
+            <div><label class="text-xs font-medium text-slate-600">টাকা (৳)</label><input name="amount" type="number" min="0" required value="${ce.amount}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" /></div>
+          </div>
+          <div><label class="text-xs font-medium text-slate-600">বিবরণ</label><input name="description" type="text" value="${escapeHtml(ce.description)}" placeholder="যেমন: ৫ লিটার মবিল ও ফিল্টার" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          <div class="grid grid-cols-3 gap-2">
+            <div><label class="text-[11px] text-slate-500">মিটার (কি.মি.)</label><input name="mileage" type="number" value="${ce.mileage || ''}" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" /></div>
+            <div><label class="text-[11px] text-slate-500">গ্যারেজ</label><input name="shop" type="text" value="${escapeHtml(ce.shop)}" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" /></div>
+            <div><label class="text-[11px] text-slate-500">পরবর্তী সার্ভিস</label><input name="nextServiceDate" type="date" value="${ce.nextServiceDate || ''}" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" /></div>
+          </div>
+          <button type="submit" class="w-full py-2.5 bg-amber-600 text-white font-bold rounded-xl">খরচ সংরক্ষণ করুন</button>
+        </form>
+      `);
+      document.getElementById('ce-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const payload = Object.fromEntries(new FormData(e.target).entries());
+        if (isEdit) {
+          Object.assign(existing, payload);
+        } else {
+          state.data.carExpenses.push({ id: 'ce-' + Date.now(), ...payload });
+        }
+        saveCurrentUserData();
+        closeModal();
+        render();
+        showToast('গাড়ির খরচ সংরক্ষিত হয়েছে');
+      });
+    }
+
+    function openOtherExpenseModal(existing = null) {
+      const oe = existing || {
+        date: new Date().toISOString().slice(0, 10),
+        type: OTHER_EXPENSE_TYPES[0],
+        amount: '', paidTo: '', description: '', carNumber: ''
+      };
+      const isEdit = Boolean(existing && existing.id);
+      openModal(isEdit ? 'অন্যান্য খরচ সম্পাদনা' : 'অন্যান্য খরচ যোগ করুন', `
+        <form id="oe-form" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="text-xs font-medium text-slate-600">তারিখ</label><input name="date" type="date" required value="${oe.date}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div>
+              <label class="text-xs font-medium text-slate-600">খরচের ধরন</label>
+              <select name="type" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                ${OTHER_EXPENSE_TYPES.map(tp => `<option value="${tp}" ${tp === oe.type ? 'selected' : ''}>${tp}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="text-xs font-medium text-slate-600">টাকা (৳)</label><input name="amount" type="number" min="0" required value="${oe.amount}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" /></div>
+            <div><label class="text-xs font-medium text-slate-600">কাকে দিলেন</label><input name="paidTo" type="text" value="${escapeHtml(oe.paidTo)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          </div>
+          <div><label class="text-xs font-medium text-slate-600">বিবরণ</label><input name="description" type="text" value="${escapeHtml(oe.description)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">গাড়ি (যদি নির্দিষ্ট গাড়ির হয়)</label>
+            <select name="carNumber" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">
+              <option value="">সাধারণ (সব গাড়ি)</option>
+              ${state.data.cars.map(c => `<option value="${escapeHtml(c.number)}" ${c.number === oe.carNumber ? 'selected' : ''}>${escapeHtml(c.number)}</option>`).join('')}
+            </select>
+          </div>
+          <button type="submit" class="w-full py-2.5 bg-slate-800 text-white font-bold rounded-xl">খরচ সংরক্ষণ করুন</button>
+        </form>
+      `);
+      document.getElementById('oe-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const payload = Object.fromEntries(new FormData(e.target).entries());
+        if (isEdit) {
+          Object.assign(existing, payload);
+        } else {
+          state.data.otherExpenses.push({ id: 'oe-' + Date.now(), ...payload });
+        }
+        saveCurrentUserData();
+        closeModal();
+        render();
+        showToast('অন্যান্য খরচ সংরক্ষিত হয়েছে');
+      });
+    }
+
+    function openBackupModal() {
+      const lastTime = syncState.lastSyncedAt
+        ? toBnDigits(new Date(syncState.lastSyncedAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }))
+        : 'এখনই';
+      openModal('অটো-ব্যাকআপ ও অ্যাকাউন্ট তথ্য', `
+        <div class="space-y-4">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 text-xs text-emerald-900 space-y-1">
+            <div class="font-bold">সংযুক্ত Gmail: ${escapeHtml(state.user.email)}</div>
+            <div>• অগ্রিম বুকিং ডেটাবেজ: <strong>${toBnDigits(state.data.bookings.length)}টি</strong> এন্ট্রি</div>
+            <div>• ট্রিপ হিসাব ডেটাবেজ: <strong>${toBnDigits(state.data.trips.length)}টি</strong> ট্রিপ</div>
+            <div>• গাড়ি ও খরচ: <strong>${toBnDigits(state.data.cars.length)}টি</strong> গাড়ি, <strong>${toBnDigits(state.data.carExpenses.length + state.data.otherExpenses.length)}টি</strong> খরচ</div>
+          </div>
+
+          <div class="border ${syncState.online ? 'border-emerald-200 bg-emerald-50/50' : 'border-amber-200 bg-amber-50'} rounded-2xl p-3.5 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                <i data-lucide="${syncState.online ? 'wifi' : 'wifi-off'}" class="w-4 h-4 ${syncState.online ? 'text-emerald-600' : 'text-amber-600'}"></i>
+                ${syncState.online ? 'অটো-সিঙ্ক চালু আছে ✓' : 'অফলাইন মোড চালু'}
+              </span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full ${syncState.online ? 'bg-emerald-100 text-emerald-800 font-semibold' : 'bg-amber-200 text-amber-900 font-semibold'}">
+                ${syncState.online ? 'অনলাইন' : 'অফলাইন'}
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-600 leading-relaxed">
+              ${syncState.online
+                ? `ডাটা কানেকশন থাকায় প্রতিটি হিসাব লেখার সাথে সাথেই অটোমেটিক সেভ ও ব্যাকআপ হচ্ছে (সর্বশেষ: ${lastTime})। আলাদা করে ব্যাকআপ বাটনে চাপ দিতে হবে না।`
+                : 'এখন ইন্টারনেট নেই, তবে আপনার সব হিসাব ডিভাইসে সেভ হচ্ছে। ডাটা কানেকশন এলেই অটোমেটিক সিঙ্ক হয়ে যাবে।'}
+            </p>
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <p class="text-[11px] text-slate-500 font-medium">অতিরিক্ত ফাইল ব্যাকআপ (ইচ্ছা করলে):</p>
+            <button id="btn-export-json" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center justify-center gap-2 text-xs">
+              <i data-lucide="download" class="w-4 h-4"></i> ফাইল হিসেবে ডাউনলোড (.json)
+            </button>
+            <label class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold flex items-center justify-center gap-2 cursor-pointer text-xs">
+              <i data-lucide="upload" class="w-4 h-4"></i> ফাইল থেকে রিস্টোর করুন (.json)
+              <input id="input-import-json" type="file" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </div>
+      `);
+
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({ user: state.user, data: state.data }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `car_rental_backup_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('ব্যাকআপ ফাইল ডাউনলোড হয়েছে');
+      });
+      document.getElementById('input-import-json').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (parsed && parsed.data && Array.isArray(parsed.data.trips)) {
+              state.data = parsed.data;
+              saveCurrentUserData();
+              closeModal();
+              render();
+              showToast('সফলভাবে রিস্টোর করা হয়েছে');
+            } else {
+              showToast('সঠিক ব্যাকআপ ফাইল নয়');
+            }
+          } catch (err) {
+            showToast('ফাইল পড়তে সমস্যা হয়েছে');
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    // =========================================================
+    // INIT & EVENT LISTENERS
+    // =========================================================
+    window.addEventListener('online', () => {
+      syncState.online = true;
+      runAutoSync(false);
+    });
+    window.addEventListener('offline', () => {
+      syncState.online = false;
+      updateHeader();
+      showToast('অফলাইন — ডাটা পেলে অটো সিঙ্ক হবে');
+    });
+
+    function attachFirestoreUser(firebaseUser) {
+      if (!firebaseUser || !fbDb) return;
+      fbUid = firebaseUser.uid;
+      const email = (firebaseUser.email || '').toLowerCase();
+      const displayName = firebaseUser.displayName || 'কার রেন্টাল হিসাব খাতা';
+
+      if (fbUnsubscribe) fbUnsubscribe();
+      const docRef = fbDb.collection('users').doc(fbUid);
+
+      docRef.get().then(snap => {
+        if (snap.exists && snap.data() && snap.data().data) {
+          const def = getDefaultData();
+          const inc = snap.data().data;
+          state.user = { email, name: snap.data().name || displayName };
+          state.data = {
+            cars: Array.isArray(inc.cars) ? inc.cars : def.cars,
+            bookings: Array.isArray(inc.bookings) ? inc.bookings : def.bookings,
+            trips: Array.isArray(inc.trips) ? inc.trips : def.trips,
+            carExpenses: Array.isArray(inc.carExpenses) ? inc.carExpenses : def.carExpenses,
+            otherExpenses: Array.isArray(inc.otherExpenses) ? inc.otherExpenses : def.otherExpenses
+          };
+          syncState.cloudConnected = true;
+          syncState.lastSyncedAt = snap.data().updatedAt || new Date().toISOString();
+          const accounts = loadAccountsMap();
+          accounts[email] = { name: state.user.name, email, lastSynced: syncState.lastSyncedAt, data: state.data };
+          safeSetStorage(STORAGE_KEY_ACCOUNTS, accounts);
+          safeSetStorage(STORAGE_KEY_ACTIVE, email);
+          document.getElementById('login-view').classList.add('hidden');
+          updateHeader();
+          render();
+        } else {
+          loginWithGmail(email, displayName);
+        }
+
+        fbUnsubscribe = docRef.onSnapshot(liveSnap => {
+          if (liveSnap.exists && liveSnap.data() && liveSnap.data().data && !liveSnap.metadata.hasPendingWrites) {
+            const def = getDefaultData();
+            const inc = liveSnap.data().data;
+            const normalized = {
+              cars: Array.isArray(inc.cars) ? inc.cars : def.cars,
+              bookings: Array.isArray(inc.bookings) ? inc.bookings : def.bookings,
+              trips: Array.isArray(inc.trips) ? inc.trips : def.trips,
+              carExpenses: Array.isArray(inc.carExpenses) ? inc.carExpenses : def.carExpenses,
+              otherExpenses: Array.isArray(inc.otherExpenses) ? inc.otherExpenses : def.otherExpenses
+            };
+            if (JSON.stringify(state.data) !== JSON.stringify(normalized)) {
+              state.data = normalized;
+              syncState.cloudConnected = true;
+              syncState.lastSyncedAt = liveSnap.data().updatedAt || new Date().toISOString();
+              updateHeader();
+              render();
+            }
+          }
+        }, () => {});
+      }).catch(() => {
+        loginWithGmail(email, displayName);
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+
+      const googleBtn = document.getElementById('btn-firebase-google-login');
+      if (googleBtn) {
+        googleBtn.addEventListener('click', async () => {
+          if (!fbAuth) {
+            showToast('প্রিভিউ মোডে নিচের ফর্ম দিয়ে লগইন করুন');
+            return;
+          }
+          const provider = new firebase.auth.GoogleAuthProvider();
+          try {
+            const res = await fbAuth.signInWithPopup(provider);
+            if (res && res.user) {
+              attachFirestoreUser(res.user);
+              showToast('Google ক্লাউড সিঙ্কসহ লগইন সফল ✓');
+            }
+          } catch (err) {
+            if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
+              fbAuth.signInWithRedirect(provider).catch(() => showToast('নিচের ফর্ম দিয়ে লগইন করুন'));
+            } else if (err && err.code === 'auth/unauthorized-domain') {
+              showToast('প্রিভিউ ডোমেইনে নিচের ফর্ম ব্যবহার করুন (Firebase Hosting-এ এক ক্লিকেই কাজ করবে)');
+            } else {
+              showToast('Google লগইন সম্পন্ন হয়নি — নিচের ফর্ম দিয়ে প্রবেশ করুন');
+            }
+          }
+        });
+      }
+
+      if (fbAuth) {
+        fbAuth.onAuthStateChanged(user => {
+          if (user) {
+            attachFirestoreUser(user);
+          }
+        });
+      }
+
+      document.getElementById('gmail-login-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const email = document.getElementById('login-email-input').value;
+        const name = document.getElementById('login-name-input').value;
+        loginWithGmail(email, name);
+      });
+
+      document.getElementById('btn-logout').addEventListener('click', logoutUser);
+      document.getElementById('btn-backup-modal').addEventListener('click', openBackupModal);
+      document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+      document.getElementById('modal-overlay').addEventListener('click', e => {
+        if (e.target.id === 'modal-overlay') closeModal();
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.getAttribute('data-tab');
+          render();
+        });
+      });
+
+      const activeEmail = safeGetStorage(STORAGE_KEY_ACTIVE, null);
+      const accounts = loadAccountsMap();
+      if (activeEmail && accounts[activeEmail]) {
+        loginWithGmail(activeEmail, accounts[activeEmail].name || '');
+      } else {
+        showLoginView();
+      }
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "car-rental-hisab-khata",
+  "version": "1.0.0",
+  "description": "Car Rental Hisab Khata Android & PWA App",
+  "dependencies": {
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/android": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "appId": "com.carrental.hisab",
+  "appName": "কার রেন্টাল হিসাব খাতা",
+  "webDir": "public",
+  "server": {
+    "androidScheme": "https"
+  }
+}
